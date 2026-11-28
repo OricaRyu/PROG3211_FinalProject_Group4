@@ -6,6 +6,10 @@ package com.example.finalprojectgroup4.data.model
  * Kind: data class. Owner: Track D (Daniel).
  */
 data class Venue(
-    val placeId: String
-    // TODO: name, address, latitude, longitude, category, distance
+    val placeId: String,
+    val name: String,
+    val address: String,
+    val latitude: Double,
+    val longitude: Double,
+    val category: String
 )

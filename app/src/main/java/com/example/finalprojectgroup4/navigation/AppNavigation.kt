@@ -28,6 +28,7 @@ import com.example.finalprojectgroup4.features.checkins.CheckinDetailScreen
 import com.example.finalprojectgroup4.features.checkins.CheckinListScreen
 import com.example.finalprojectgroup4.features.checkins.NewCheckinScreen
 import com.example.finalprojectgroup4.features.home.HomeScreen
+import com.example.finalprojectgroup4.features.map.ApiCheckScreen
 import com.example.finalprojectgroup4.features.map.MapScreen
 import com.example.finalprojectgroup4.features.splash.SplashScreen
 
@@ -117,8 +118,13 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
 
             composable(Routes.MAP) { entry ->
                 MapScreen(
+                    onOpenApiCheck = { navController.navigate(Routes.API_CHECK) },
                     onCheckinClick = { id -> navController.openDetail(from = entry, checkinId = id) }
                 )
+            }
+
+            composable(Routes.API_CHECK) {
+                ApiCheckScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.CHECKINS) { entry ->

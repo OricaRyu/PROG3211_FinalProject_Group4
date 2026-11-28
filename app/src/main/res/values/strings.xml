@@ -96,4 +96,14 @@
     <string name="filter_events">Events</string>
     <string name="filter_other">Other</string>
     <string name="list_empty_filtered">No check-ins in this category.</string>
+    <string name="title_api_check">API check</string>
+    <string name="action_open_api_check">Open API check</string>
+    <string name="api_check_geoapify">Geoapify Places</string>
+    <string name="api_check_maps">Google Maps</string>
+    <string name="api_check_run">Run check</string>
+    <string name="api_check_running">Checking…</string>
+    <string name="api_check_geoapify_ok">OK: %1$d venues returned</string>
+    <string name="api_check_maps_ok">OK: map tiles loaded</string>
+    <string name="api_check_maps_waiting">Waiting for the map to load. A blank map means the key or the Maps SDK setup is wrong.</string>
+    <string name="api_check_failed">Failed: %1$s</string>
 </resources>
