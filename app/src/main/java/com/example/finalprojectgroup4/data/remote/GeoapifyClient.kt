@@ -49,20 +49,23 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
         }
     }
 
-    /** Maps the GeoJSON response to venues, skipping features without a name or id. */
+    // Map Venue objects from Geoapify responses in JSON format
+    // Skip responses with missing fields
     internal fun parseVenues(json: String): List<Venue> {
         val features = JSONObject(json).optJSONArray("features") ?: return emptyList()
         return (0 until features.length()).mapNotNull { i ->
             val props = features.getJSONObject(i).optJSONObject("properties") ?: return@mapNotNull null
             val name = props.optString("name")
             val id = props.optString("place_id")
-            if (name.isBlank() || id.isBlank()) return@mapNotNull null
+            val lat = props.optDouble("lat")
+            val lon = props.optDouble("lon")
+            if (name.isBlank() || id.isBlank() || lat.isNaN() || lon.isNaN()) return@mapNotNull null
             Venue(
                 placeId = id,
                 name = name,
+                latitude = lat,
+                longitude = lon,
                 address = props.optString("formatted"),
-                latitude = props.optDouble("lat"),
-                longitude = props.optDouble("lon"),
                 category = props.optJSONArray("categories")?.optString(0).orEmpty()
             )
         }
