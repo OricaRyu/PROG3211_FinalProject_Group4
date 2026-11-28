@@ -22,6 +22,7 @@ import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
  */
 @Composable
 fun MapScreen(
+    onOpenApiCheck: () -> Unit,
     onCheckinClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -36,6 +37,9 @@ fun MapScreen(
             Button(onClick = { onCheckinClick(PLACEHOLDER_CHECKIN_ID) }) {
                 Text(stringResource(R.string.action_open_sample))
             }
+            Button(onClick = onOpenApiCheck) {
+                Text(stringResource(R.string.action_open_api_check))
+            }
         }
     }
 }
@@ -43,5 +47,5 @@ fun MapScreen(
 @Preview(showBackground = true)
 @Composable
 private fun MapScreenPreview() {
-    FinalProjectGroup4Theme { MapScreen(onCheckinClick = {}) }
+    FinalProjectGroup4Theme { MapScreen(onOpenApiCheck = {}, onCheckinClick = {}) }
 }

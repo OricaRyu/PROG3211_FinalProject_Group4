@@ -1,7 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+// API keys: local.defaults.properties (committed, dummy values) is read first, then
+// secret.properties (git-ignored, real keys) overrides it. The app still builds without the real keys.
+val apiKeys = Properties().apply {
+    listOf("local.defaults.properties", "secret.properties").forEach { name ->
+        val file = rootProject.file(name)
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -18,6 +29,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Geoapify key as BuildConfig.GEOAPIFY_API_KEY, Maps key injected into the manifest
+        buildConfigField("String", "GEOAPIFY_API_KEY", "\"${apiKeys.getProperty("GEOAPIFY_API_KEY", "")}\"")
+        manifestPlaceholders["MAPS_API_KEY"] = apiKeys.getProperty("MAPS_API_KEY", "")
     }
 
     buildTypes {
@@ -33,6 +48,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -51,6 +67,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.compose.material.icons.core)
+    implementation(libs.maps.compose)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
