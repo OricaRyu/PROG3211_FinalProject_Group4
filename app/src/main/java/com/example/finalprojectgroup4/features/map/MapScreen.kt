@@ -24,12 +24,9 @@ import com.google.maps.android.compose.rememberCameraPositionState
 private val DEFAULT_CENTER = LatLng(43.6532, -79.3832)
 private const val DEFAULT_ZOOM = 14f
 
-/**
- * Google Map with check-in and nearby venue pins.
- * Skeleton for now: shows the map centred on a fixed point. Track D adds the pins.
- *
- * Kind: @Composable function. Owner: Track D (Daniel).
- */
+// Google Map with check-in and nearby venue pins.
+ // Skeleton for now: shows the map centred on a fixed point. Track D adds the pins.
+
 @Composable
 fun MapScreen(
     onOpenApiCheck: () -> Unit,
