@@ -37,4 +37,23 @@ object Validators {
     fun validateNote(note: String?): ValidationResult =
         if ((note?.length ?: 0) <= MAX_NOTE_LENGTH) ValidationResult.Success
         else ValidationResult.Error(R.string.error_note_too_long, listOf(MAX_NOTE_LENGTH))
+
+    /** Simple email shape: something@something.something, no spaces. Firebase makes the final check. */
+    private val EMAIL_REGEX = Regex("""^[^@\s]+@[^@\s]+\.[^@\s]+$""")
+
+    /** Login email: cannot be empty or only spaces, and must look like an email address. */
+    fun validateEmail(email: String): ValidationResult = when {
+        email.isBlank() -> ValidationResult.Error(R.string.error_email_required)
+        !EMAIL_REGEX.matches(email.trim()) -> ValidationResult.Error(R.string.error_email_invalid)
+        else -> ValidationResult.Success
+    }
+
+    /**
+     * Login password: only checked for being non-empty. Strength rules would be wrong here,
+     * because the accounts already exist and Firebase rejects a wrong password itself.
+     * Spaces count as characters, so the password is not trimmed.
+     */
+    fun validatePassword(password: String): ValidationResult =
+        if (password.isEmpty()) ValidationResult.Error(R.string.error_password_required)
+        else ValidationResult.Success
 }
