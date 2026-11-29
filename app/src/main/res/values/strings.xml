@@ -10,7 +10,6 @@
 
     <!-- Screen titles -->
     <string name="title_login">Log in</string>
-    <string name="title_signup">Sign up</string>
     <string name="title_home">Spot</string>
     <string name="title_map">Map</string>
     <string name="title_checkins">Check-ins</string>
@@ -23,9 +22,6 @@
 
     <!-- Actions (buttons and icon labels) -->
     <string name="action_login">Log in</string>
-    <string name="action_signup">Sign up</string>
-    <string name="action_create_account">Create an account</string>
-    <string name="action_have_account">Already have an account? Log in</string>
     <string name="action_logout">Log out</string>
     <string name="action_new_checkin">New check-in</string>
     <string name="action_back">Back</string>
@@ -33,10 +29,6 @@
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_save">Save</string>
-
-    <!-- Temporary placeholder messages (remove as each screen is built) -->
-    <string name="placeholder_login">The login form will appear here.</string>
-    <string name="placeholder_signup">The sign up form will appear here.</string>
 
     <!-- Home -->
     <string name="home_nearby_now">Nearby now</string>
@@ -76,6 +68,16 @@
     <string name="error_email_required">Enter your email.</string>
     <string name="error_email_invalid">Enter a valid email address.</string>
     <string name="error_password_required">Enter your password.</string>
+    <string name="error_login_wrong_credentials">Incorrect email or password.</string>
+    <string name="error_login_network">No internet connection. Check it and try again.</string>
+    <string name="error_login_too_many">Too many attempts. Wait a moment and try again.</string>
+    <string name="error_login_failed">Couldn\'t log in. Try again.</string>
+
+    <!-- Login screen (Track C) -->
+    <string name="label_email">Email</string>
+    <string name="label_password">Password</string>
+    <string name="action_show_password">Show</string>
+    <string name="action_hide_password">Hide</string>
 
     <!-- Formats -->
     <string name="format_subtitle">%1$s · %2$s</string>
