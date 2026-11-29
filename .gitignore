@@ -21,3 +21,6 @@ secret.properties
 
 # Android Studio / IntelliJ settings are personal; each developer regenerates them
 .idea/
+
+# Firebase config is per-developer, never commit it
+google-services.json
