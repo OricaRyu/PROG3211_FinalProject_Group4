@@ -24,7 +24,7 @@ class CheckinRepository private constructor(
 ) {
 
     companion object {
-        /** Used until Firebase sign-in is wired in (#26, #28). */
+        /** Placeholder id while nobody is signed in. It owns no rows; AuthViewModel swaps in the Firebase uid on login (#28). */
         const val LOCAL_USER_ID = "local-user"
 
         @Volatile
