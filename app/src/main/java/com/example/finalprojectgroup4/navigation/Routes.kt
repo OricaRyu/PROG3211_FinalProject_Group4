@@ -13,7 +13,6 @@ object Routes {
     // Start and sign-in flow
     const val SPLASH = "splash"
     const val LOGIN = "login"
-    const val SIGN_UP = "signup"
 
     // Bottom tab destinations
     const val HOME = "home"

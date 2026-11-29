@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -22,8 +23,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.finalprojectgroup4.features.auth.AuthViewModel
 import com.example.finalprojectgroup4.features.auth.LoginScreen
-import com.example.finalprojectgroup4.features.auth.SignUpScreen
 import com.example.finalprojectgroup4.features.checkins.CheckinDetailScreen
 import com.example.finalprojectgroup4.features.checkins.CheckinListScreen
 import com.example.finalprojectgroup4.features.checkins.NewCheckinScreen
@@ -34,7 +35,7 @@ import com.example.finalprojectgroup4.features.splash.SplashScreen
 
 /**
  * The whole navigation graph: one NavHost with bottom tabs (Home, Map, Check-ins)
- * and stack screens (Splash, Login, Sign up, Detail, New, Edit).
+ * and stack screens (Splash, Login, Detail, New, Edit).
  *
  * Screens never receive the NavController. They get lambdas such as onAddCheckin,
  * and this file decides where each one goes.
@@ -47,6 +48,9 @@ import com.example.finalprojectgroup4.features.splash.SplashScreen
  */
 @Composable
 fun AppNavigation(navController: NavHostController = rememberNavController()) {
+    // One AuthViewModel for the whole app: Splash, Login and logout share its signed-in state
+    val authViewModel: AuthViewModel = viewModel()
+
     // Watch the current route so the bottom bar knows which tab is selected
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -69,8 +73,9 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
             composable(Routes.SPLASH) {
                 SplashScreen(
                     onFinished = {
-                        // TODO (Track C): go to Routes.LOGIN instead when no user is signed in
-                        navController.navigate(Routes.HOME) {
+                        // A user who signed in earlier (Firebase remembers them) skips Login
+                        val next = if (authViewModel.signedIn.value) Routes.HOME else Routes.LOGIN
+                        navController.navigate(next) {
                             // Remove Splash so Back does not return to it
                             popUpTo(Routes.SPLASH) { inclusive = true }
                         }
@@ -80,24 +85,13 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
 
             composable(Routes.LOGIN) {
                 LoginScreen(
+                    viewModel = authViewModel,
                     onLoggedIn = {
                         navController.navigate(Routes.HOME) {
+                            // Remove Login so Back from Home leaves the app instead of returning to it
                             popUpTo(Routes.LOGIN) { inclusive = true }
                         }
-                    },
-                    onCreateAccount = { navController.navigate(Routes.SIGN_UP) }
-                )
-            }
-
-            composable(Routes.SIGN_UP) {
-                SignUpScreen(
-                    onSignedUp = {
-                        navController.navigate(Routes.HOME) {
-                            // Removes both Sign up and Login from the back stack
-                            popUpTo(Routes.LOGIN) { inclusive = true }
-                        }
-                    },
-                    onBackToLogin = { navController.popBackStack() }
+                    }
                 )
             }
 
@@ -108,6 +102,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
                     onVenueCheckIn = { navController.navigate(Routes.NEW) },
                     onCheckinClick = { id -> navController.openDetail(from = entry, checkinId = id) },
                     onLogout = {
+                        authViewModel.logout()
                         navController.navigate(Routes.LOGIN) {
                             // Clear the whole back stack so Back cannot return to signed-in screens
                             popUpTo(navController.graph.id) { inclusive = true }

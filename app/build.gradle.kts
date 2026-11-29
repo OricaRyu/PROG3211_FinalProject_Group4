@@ -51,6 +51,11 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        // Firebase exception classes call android.text.TextUtils in their constructors;
+        // without this, unit tests that create them fail with "Method ... not mocked"
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
