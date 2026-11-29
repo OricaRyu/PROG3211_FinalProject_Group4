@@ -101,5 +101,5 @@
     <string name="api_check_running">Checking…</string>
     <string name="api_check_geoapify_ok">OK: %1$d venues returned</string>
     <string name="api_check_failed">Failed: %1$s</string>
-    <string name="map_not_loaded">The map could not load. Check your internet connection and that MAPS_API_KEY is set in secret.properties.</string>
+    <string name="map_not_loaded">The map couldn\'t load. Check your internet connection.</string>
 </resources>
