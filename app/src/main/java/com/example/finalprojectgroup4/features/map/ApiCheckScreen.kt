@@ -2,8 +2,6 @@ package com.example.finalprojectgroup4.features.map
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.Icons
@@ -25,10 +23,6 @@ import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Venue
 import com.example.finalprojectgroup4.data.remote.GeoapifyClient
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.rememberCameraPositionState
 import kotlinx.coroutines.launch
 
 private sealed interface GeoapifyState {
@@ -43,9 +37,9 @@ private const val TEST_LAT = 43.6532
 private const val TEST_LNG = -79.3832
 
 /**
- * Temporary screen that proves both API keys work: it calls Geoapify and shows the venues
- * it got back, and it shows a Google Map that reports when its tiles load.
- * Remove (or keep behind a debug flag) once the real Map and Home screens use the APIs.
+ * Temporary screen that proves the Geoapify key works: it calls the Places API and shows the
+ * venues it got back. The Google Maps key is checked by the Map tab itself, which renders the map.
+ * Remove (or keep behind a debug flag) once the real Map and Home screens use the API.
  *
  * Kind: @Composable function. Owner: Track D (Daniel).
  */
@@ -54,11 +48,6 @@ fun ApiCheckScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val client = remember { GeoapifyClient() }
     var state by remember { mutableStateOf<GeoapifyState>(GeoapifyState.Idle) }
-    var mapLoaded by remember { mutableStateOf(false) }
-
-    val cameraState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(LatLng(TEST_LAT, TEST_LNG), 14f)
-    }
 
     Scaffold(
         modifier = modifier,
@@ -102,21 +91,6 @@ fun ApiCheckScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     is GeoapifyState.Failure -> stringResource(R.string.api_check_failed, s.message)
                 },
                 style = MaterialTheme.typography.bodyMedium
-            )
-
-            Text(stringResource(R.string.api_check_maps), style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = stringResource(
-                    if (mapLoaded) R.string.api_check_maps_ok else R.string.api_check_maps_waiting
-                ),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            GoogleMap(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(260.dp),
-                cameraPositionState = cameraState,
-                onMapLoaded = { mapLoaded = true }
             )
         }
     }

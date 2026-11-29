@@ -33,10 +33,8 @@
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_save">Save</string>
-    <string name="action_open_sample">Open sample check-in</string>
 
     <!-- Temporary placeholder messages (remove as each screen is built) -->
-    <string name="placeholder_map">The map of your check-ins and nearby venues will appear here.</string>
     <string name="placeholder_login">The login form will appear here.</string>
     <string name="placeholder_signup">The sign up form will appear here.</string>
 
@@ -99,11 +97,9 @@
     <string name="title_api_check">API check</string>
     <string name="action_open_api_check">Open API check</string>
     <string name="api_check_geoapify">Geoapify Places</string>
-    <string name="api_check_maps">Google Maps</string>
     <string name="api_check_run">Run check</string>
     <string name="api_check_running">Checking…</string>
     <string name="api_check_geoapify_ok">OK: %1$d venues returned</string>
-    <string name="api_check_maps_ok">OK: map tiles loaded</string>
-    <string name="api_check_maps_waiting">Waiting for the map to load. A blank map means the key or the Maps SDK setup is wrong.</string>
     <string name="api_check_failed">Failed: %1$s</string>
+    <string name="map_not_loaded">The map couldn\'t load. Check your internet connection.</string>
 </resources>
