@@ -101,6 +101,7 @@
     <string name="filter_events">Events</string>
     <string name="filter_other">Other</string>
     <string name="list_empty_filtered">No check-ins in this category.</string>
+    <string name="action_show_all">Show all check-ins</string>
     <string name="title_api_check">API check</string>
     <string name="action_open_api_check">Open API check</string>
     <string name="api_check_geoapify">Geoapify Places</string>

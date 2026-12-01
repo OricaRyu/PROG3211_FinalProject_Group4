@@ -1,26 +1,34 @@
 package com.example.finalprojectgroup4.features.checkins
 
-import android.content.res.Configuration
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -31,26 +39,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Category
+import com.example.finalprojectgroup4.ui.components.MessageState
+import com.example.finalprojectgroup4.ui.components.SectionLabel
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.labelRes
+import com.example.finalprojectgroup4.ui.preview.ThemePreviews
 import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
+import com.example.finalprojectgroup4.ui.theme.Spacing
 import com.example.finalprojectgroup4.validation.ValidationResult
 import com.example.finalprojectgroup4.validation.Validators
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.semantics.Role
 
 /**
  * New / Edit check-in form. One screen handles both: the route decides which
@@ -125,44 +131,32 @@ fun NewCheckinContent(
             )
         }
     ) { innerPadding ->
+        val contentModifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+
         when {
-            uiState.isLoading -> {
-                Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+            uiState.isLoading -> Box(contentModifier, contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
             }
 
-            // Editing a check-in that was deleted meanwhile
-            uiState.notFound -> {
-                Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.detail_not_found),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 24.dp)
-                    )
-                }
-            }
+            // Editing a check-in that was deleted meanwhile: say so and offer the way back
+            uiState.notFound -> MessageState(
+                icon = Icons.Filled.Info,
+                message = stringResource(R.string.detail_not_found),
+                actionLabel = stringResource(R.string.action_back),
+                onAction = onClose,
+                modifier = contentModifier
+            )
 
             // A database error while reading the check-in: offer Retry
-            uiState.loadFailed -> {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = stringResource(R.string.error_load_failed),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    TextButton(onClick = onRetryLoad) {
-                        Text(stringResource(R.string.action_retry))
-                    }
-                }
-            }
+            uiState.loadFailed -> MessageState(
+                icon = Icons.Filled.Warning,
+                message = stringResource(R.string.error_load_failed),
+                actionLabel = stringResource(R.string.action_retry),
+                onAction = onRetryLoad,
+                modifier = contentModifier
+            )
 
             else -> CheckinForm(
                 uiState = uiState,
@@ -197,8 +191,8 @@ private fun CheckinForm(
             .fillMaxSize()
             .imePadding() // keeps the focused field above the keyboard
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(Spacing.ScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(Spacing.SectionGap)
     ) {
         // Venue (required). In M3 it is filled from the venue search (#47).
         OutlinedTextField(
@@ -231,7 +225,7 @@ private fun CheckinForm(
             Row(
                 // Scrolls sideways if the chips don't fit, for example with large text
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.SmallGap)
             ) {
                 Category.entries.forEach { category ->
                     FilterChip(
@@ -273,26 +267,39 @@ private fun CheckinForm(
             ErrorText(stringResource(R.string.error_save_failed))
         }
 
-        Button(
-            onClick = onSave,
-            enabled = !uiState.isSaving,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(R.string.action_save))
-        }
+        SaveButton(isSaving = uiState.isSaving, onSave = onSave)
     }
 }
 
-/** A small title above a group of controls (Category, Rating). */
+/** A section title (same style as on Detail) above a group of controls (Category, Rating). */
 @Composable
 private fun FormSection(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.SmallGap)) {
+        SectionLabel(title)
         content()
+    }
+}
+
+/**
+ * Save, disabled while the save runs. A small spinner shows next to the label meanwhile,
+ * so a slow save doesn't look like the button stopped working.
+ */
+@Composable
+private fun SaveButton(isSaving: Boolean, onSave: () -> Unit) {
+    Button(
+        onClick = onSave,
+        enabled = !isSaving,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        if (isSaving) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+                strokeWidth = 2.dp,
+                color = LocalContentColor.current // matches the disabled label
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        }
+        Text(stringResource(R.string.action_save))
     }
 }
 
@@ -345,7 +352,7 @@ private fun RatingPicker(rating: Int, onRatingChange: (Int) -> Unit) {
 private fun ValidationResult.Error.message(): String =
     stringResource(messageRes, *formatArgs.toTypedArray())
 
-@Preview(name = "New", showBackground = true)
+@ThemePreviews
 @Composable
 private fun NewCheckinPreview() {
     FinalProjectGroup4Theme {
@@ -357,7 +364,7 @@ private fun NewCheckinPreview() {
     }
 }
 
-@Preview(name = "Edit", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@ThemePreviews
 @Composable
 private fun EditCheckinPreview() {
     FinalProjectGroup4Theme {
@@ -376,7 +383,19 @@ private fun EditCheckinPreview() {
     }
 }
 
-@Preview(name = "Errors after Save", showBackground = true)
+@ThemePreviews
+@Composable
+private fun CheckinSavingPreview() {
+    FinalProjectGroup4Theme {
+        NewCheckinContent(
+            uiState = CheckinUiState(venueName = "Maple Bistro", rating = 4, isSaving = true),
+            onClose = {}, onVenueNameChange = {}, onAddressChange = {}, onCategoryChange = {},
+            onRatingChange = {}, onNoteChange = {}, onSave = {}, onRetryLoad = {}
+        )
+    }
+}
+
+@ThemePreviews
 @Composable
 private fun CheckinErrorsPreview() {
     FinalProjectGroup4Theme {
@@ -386,7 +405,8 @@ private fun CheckinErrorsPreview() {
                 ratingError = ValidationResult.Error(
                     R.string.error_rating_range,
                     listOf(Validators.MIN_RATING, Validators.MAX_RATING)
-                )
+                ),
+                saveFailed = true
             ),
             onClose = {}, onVenueNameChange = {}, onAddressChange = {}, onCategoryChange = {},
             onRatingChange = {}, onNoteChange = {}, onSave = {}, onRetryLoad = {}
@@ -394,12 +414,24 @@ private fun CheckinErrorsPreview() {
     }
 }
 
-@Preview(name = "Load failed", showBackground = true)
+@ThemePreviews
 @Composable
 private fun CheckinLoadFailedPreview() {
     FinalProjectGroup4Theme {
         NewCheckinContent(
             uiState = CheckinUiState(isEditing = true, loadFailed = true),
+            onClose = {}, onVenueNameChange = {}, onAddressChange = {}, onCategoryChange = {},
+            onRatingChange = {}, onNoteChange = {}, onSave = {}, onRetryLoad = {}
+        )
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun CheckinNotFoundPreview() {
+    FinalProjectGroup4Theme {
+        NewCheckinContent(
+            uiState = CheckinUiState(isEditing = true, notFound = true),
             onClose = {}, onVenueNameChange = {}, onAddressChange = {}, onCategoryChange = {},
             onRatingChange = {}, onNoteChange = {}, onSave = {}, onRetryLoad = {}
         )

@@ -20,22 +20,35 @@ import androidx.compose.ui.unit.dp
 import com.example.finalprojectgroup4.R
 
 /**
- * The small "Synced" / "Not synced" pill on Home and Detail.
- * Synced uses the secondary container colour; not synced uses the tertiary one so it stands out.
+ * The small "Synced" / "Not synced" pill on Home (in the top bar) and Detail (in the content).
+ * Not synced always uses the tertiary container colour so it stands out.
+ * Synced uses the secondary container colour in the content; on the brand-coloured top bar
+ * that would blend in, so there it uses the plain surface colour with primary text.
+ *
+ * @param onTopBar true when the chip sits on SpotTopBar instead of the screen background
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
 @Composable
 fun SyncStatusChip(
     synced: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onTopBar: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = if (synced) scheme.secondaryContainer else scheme.tertiaryContainer,
-        contentColor = if (synced) scheme.onSecondaryContainer else scheme.onTertiaryContainer
+        color = when {
+            !synced -> scheme.tertiaryContainer
+            onTopBar -> scheme.surface
+            else -> scheme.secondaryContainer
+        },
+        contentColor = when {
+            !synced -> scheme.onTertiaryContainer
+            onTopBar -> scheme.primary
+            else -> scheme.onSecondaryContainer
+        }
     ) {
         Row(
             modifier = Modifier.padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),

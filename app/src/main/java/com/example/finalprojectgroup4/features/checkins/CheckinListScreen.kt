@@ -1,24 +1,23 @@
 package com.example.finalprojectgroup4.features.checkins
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,18 +27,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Category
-import com.example.finalprojectgroup4.ui.preview.previewCheckins
 import com.example.finalprojectgroup4.ui.components.CategoryChips
 import com.example.finalprojectgroup4.ui.components.CheckinCard
+import com.example.finalprojectgroup4.ui.components.MessageState
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
+import com.example.finalprojectgroup4.ui.preview.ThemePreviews
+import com.example.finalprojectgroup4.ui.preview.previewCheckins
 import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
+import com.example.finalprojectgroup4.ui.theme.Spacing
 
 /**
  * Mandatory List: the user's check-ins in a LazyColumn, with category filter chips and the FAB.
@@ -96,7 +95,12 @@ fun CheckinListContent(
         modifier = modifier,
         topBar = { SpotTopBar(title = stringResource(R.string.title_checkins)) },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddCheckin) {
+            // Solid brand colour so the main action stands out (default is a pale container)
+            FloatingActionButton(
+                onClick = onAddCheckin,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_new_checkin))
             }
         }
@@ -109,27 +113,40 @@ fun CheckinListContent(
             CategoryChips(
                 selected = uiState.selectedCategory,
                 onSelect = onSelectCategory,
-                modifier = Modifier.padding(vertical = 8.dp),
+                modifier = Modifier.padding(vertical = Spacing.SmallGap),
                 // Inside the scroll area, so overflowing chips scroll right to the screen edge
-                contentPadding = PaddingValues(horizontal = 16.dp)
+                contentPadding = PaddingValues(horizontal = Spacing.ScreenPadding)
             )
 
-            // Spinner and empty message share the same centred spot, so nothing jumps
-            if (uiState.isLoading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            when {
+                uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-            } else if (uiState.checkins.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    EmptyListMessage(hasAnyCheckins = uiState.hasAnyCheckins)
-                }
-            } else {
-                LazyColumn(
+
+                // A filter hides every check-in: offer a way back to all of them
+                uiState.checkins.isEmpty() && uiState.hasAnyCheckins -> MessageState(
+                    icon = Icons.Filled.Search,
+                    message = stringResource(R.string.list_empty_filtered),
+                    actionLabel = stringResource(R.string.action_show_all),
+                    onAction = { onSelectCategory(null) }
+                )
+
+                // No check-ins at all: the message points to the + button
+                uiState.checkins.isEmpty() -> MessageState(
+                    icon = Icons.Filled.Place,
+                    message = stringResource(R.string.home_no_checkins)
+                )
+
+                else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     state = listState,
-                    // Extra bottom padding so the FAB never covers the last card
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(
+                        start = Spacing.ScreenPadding,
+                        end = Spacing.ScreenPadding,
+                        top = Spacing.SmallGap,
+                        bottom = Spacing.FabClearance // so the FAB never covers the last card
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.ItemGap)
                 ) {
                     // key = id lets Compose keep each card's state when the list changes
                     items(uiState.checkins, key = { it.id }) { checkin ->
@@ -147,24 +164,7 @@ fun CheckinListContent(
     }
 }
 
-/** "No check-ins yet" when the user has none, or "None in this category" when a filter hides them all. */
-@Composable
-private fun EmptyListMessage(hasAnyCheckins: Boolean) {
-    Text(
-        text = stringResource(
-            if (hasAnyCheckins) R.string.list_empty_filtered else R.string.home_no_checkins
-        ),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-    )
-}
-
-@Preview(name = "Light", showBackground = true)
-@Preview(name = "Dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@ThemePreviews
 @Composable
 private fun CheckinListPreview() {
     FinalProjectGroup4Theme {
@@ -181,13 +181,13 @@ private fun CheckinListPreview() {
     }
 }
 
-@Preview(name = "Filtered: Events", showBackground = true)
+@ThemePreviews
 @Composable
-private fun CheckinListFilteredPreview() {
+private fun CheckinListFilteredEmptyPreview() {
     FinalProjectGroup4Theme {
         CheckinListContent(
             uiState = CheckinListUiState(
-                checkins = previewCheckins.filter { it.category == Category.EVENT },
+                checkins = emptyList(),
                 selectedCategory = Category.EVENT,
                 hasAnyCheckins = true
             ),
@@ -198,7 +198,7 @@ private fun CheckinListFilteredPreview() {
     }
 }
 
-@Preview(name = "Empty", showBackground = true)
+@ThemePreviews
 @Composable
 private fun CheckinListEmptyPreview() {
     FinalProjectGroup4Theme {

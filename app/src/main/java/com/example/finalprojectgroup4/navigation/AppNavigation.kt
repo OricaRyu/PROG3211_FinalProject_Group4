@@ -1,5 +1,10 @@
 package com.example.finalprojectgroup4.navigation
 
+import android.graphics.Color
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -8,9 +13,15 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -32,6 +43,7 @@ import com.example.finalprojectgroup4.features.home.HomeScreen
 import com.example.finalprojectgroup4.features.map.ApiCheckScreen
 import com.example.finalprojectgroup4.features.map.MapScreen
 import com.example.finalprojectgroup4.features.splash.SplashScreen
+import com.example.finalprojectgroup4.ui.theme.BarColors
 
 /**
  * The whole navigation graph: one NavHost with bottom tabs (Home, Map, Check-ins)
@@ -55,6 +67,40 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = BottomTab.entries.any { it.route == currentRoute }
+
+    // The system's status bar and navigation bar sit on top of our screens (edge-to-edge).
+    // Over our indigo bars they must be transparent with white icons; elsewhere they use the
+    // system default for the theme (dark icons in light mode, with a light scrim behind the
+    // 3-button navigation on older Android versions).
+    // Splash and Login have no top bar; Detail and the form have no bottom bar.
+    val activity = LocalActivity.current as? ComponentActivity
+    val isLightTheme = BarColors.isLightTheme
+
+    // The status bar follows the screen that is fully showing. While two screens animate
+    // between each other, visibleEntries holds both, so it keeps the previous value until the
+    // animation ends instead of switching while the old screen's top bar is still on screen.
+    val visibleEntries by navController.visibleEntries.collectAsState()
+    val settledRoute = visibleEntries.singleOrNull()?.destination?.route
+    var statusOverTopBar by remember { mutableStateOf(false) }
+    LaunchedEffect(settledRoute) {
+        if (settledRoute != null) statusOverTopBar = settledRoute !in ROUTES_WITHOUT_TOP_BAR
+    }
+
+    // The bottom bar appears and disappears at once, so the navigation bar follows it directly
+    LaunchedEffect(activity, isLightTheme, statusOverTopBar, showBottomBar) {
+        activity?.enableEdgeToEdge(
+            statusBarStyle = if (statusOverTopBar) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+            },
+            navigationBarStyle = if (showBottomBar) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.auto(DEFAULT_LIGHT_SCRIM, DEFAULT_DARK_SCRIM)
+            }
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         NavHost(
@@ -167,13 +213,24 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
     }
 }
 
-/** The bottom navigation bar, built from the BottomTab enum. */
+/**
+ * The bottom navigation bar, built from the BottomTab enum.
+ * Same brand colours as SpotTopBar (see BarColors); the selected tab gets a contrasting pill.
+ */
 @Composable
 private fun SpotBottomBar(
     currentRoute: String?,
     onTabSelected: (BottomTab) -> Unit
 ) {
-    NavigationBar {
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = BarColors.onIndicator,
+        selectedTextColor = BarColors.content,
+        indicatorColor = BarColors.indicator,
+        unselectedIconColor = BarColors.content,
+        unselectedTextColor = BarColors.content
+    )
+
+    NavigationBar(containerColor = BarColors.container) {
         BottomTab.entries.forEach { tab ->
             val label = stringResource(tab.labelRes)
             NavigationBarItem(
@@ -181,11 +238,19 @@ private fun SpotBottomBar(
                 onClick = { onTabSelected(tab) },
                 // The label below already names the tab, so TalkBack shouldn't read it twice
                 icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(label) }
+                label = { Text(label) },
+                colors = itemColors
             )
         }
     }
 }
+
+/** Screens drawn without SpotTopBar, so the status bar sits on the plain background. */
+private val ROUTES_WITHOUT_TOP_BAR = setOf(Routes.SPLASH, Routes.LOGIN)
+
+/** The scrims enableEdgeToEdge uses by default behind 3-button navigation on older Android. */
+private val DEFAULT_LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DEFAULT_DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
 /**
  * Standard tab switch: keeps Home at the bottom of the back stack, avoids stacking

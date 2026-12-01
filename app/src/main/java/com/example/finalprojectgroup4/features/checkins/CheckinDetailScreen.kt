@@ -1,7 +1,5 @@
 package com.example.finalprojectgroup4.features.checkins
 
-import android.content.res.Configuration
-import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,7 +26,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -40,29 +37,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Checkin
-import com.example.finalprojectgroup4.ui.preview.previewCheckins
+import com.example.finalprojectgroup4.ui.components.MessageState
 import com.example.finalprojectgroup4.ui.components.RatingStars
+import com.example.finalprojectgroup4.ui.components.SectionLabel
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.SyncStatusChip
 import com.example.finalprojectgroup4.ui.components.colors
+import com.example.finalprojectgroup4.ui.components.formatDateTime
 import com.example.finalprojectgroup4.ui.components.labelRes
+import com.example.finalprojectgroup4.ui.preview.ThemePreviews
+import com.example.finalprojectgroup4.ui.preview.previewCheckins
 import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
-import java.util.Date
+import com.example.finalprojectgroup4.ui.theme.Spacing
 
 /**
  * Mandatory Detail: one check-in with all its details, Edit, and Delete with a confirmation dialog.
@@ -130,18 +127,7 @@ fun CheckinDetailContent(
                 title = stringResource(R.string.title_checkin_detail),
                 navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
                 navigationContentDescription = stringResource(R.string.action_back),
-                onNavigationClick = onBack,
-                actions = {
-                    // Only offer Edit and Delete when there is a check-in to act on
-                    if (loaded != null) {
-                        IconButton(onClick = onEdit) {
-                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit))
-                        }
-                        IconButton(onClick = { showDeleteDialog = true }) {
-                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
-                        }
-                    }
-                }
+                onNavigationClick = onBack
             )
         }
     ) { innerPadding ->
@@ -154,7 +140,14 @@ fun CheckinDetailContent(
                 CircularProgressIndicator()
             }
 
-            CheckinDetailUiState.NotFound -> NotFoundMessage(onBack = onBack, modifier = contentModifier)
+            // Deleted or never existed: say so and offer the way back
+            CheckinDetailUiState.NotFound -> MessageState(
+                icon = Icons.Filled.Info,
+                message = stringResource(R.string.detail_not_found),
+                actionLabel = stringResource(R.string.action_back),
+                onAction = onBack,
+                modifier = contentModifier
+            )
 
             is CheckinDetailUiState.Loaded -> CheckinDetails(
                 checkin = uiState.checkin,
@@ -188,8 +181,8 @@ private fun CheckinDetails(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(Spacing.ScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(Spacing.SectionGap)
     ) {
         // Map / photo area. TODO (Track D): small map preview at the venue's location
         Box(
@@ -226,7 +219,7 @@ private fun CheckinDetails(
         // Category and rating
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.ItemGap)
         ) {
             CategoryBadge(checkin = checkin)
             RatingStars(rating = checkin.rating)
@@ -248,34 +241,31 @@ private fun CheckinDetails(
             }
         }
 
-        // Note
-        OutlinedCard(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.detail_note_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+        // Note, with the same section label as the form
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.SmallGap)) {
+            SectionLabel(stringResource(R.string.detail_note_label))
+            OutlinedCard(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.outlinedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
                 val note = checkin.note
                 Text(
                     text = if (note.isNullOrBlank()) stringResource(R.string.detail_no_note) else note,
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (note.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(Spacing.ScreenPadding)
                 )
             }
         }
 
         SyncStatusChip(synced = checkin.synced)
 
-        // Main actions, as in the mockup (also available as icons in the top bar)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Main actions, as in the mockup
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.ItemGap)) {
             OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.action_edit))
             }
@@ -311,25 +301,6 @@ private fun CategoryBadge(checkin: Checkin) {
     }
 }
 
-/** Shown when the id doesn't match any check-in. */
-@Composable
-private fun NotFoundMessage(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = stringResource(R.string.detail_not_found),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        OutlinedButton(onClick = onBack) {
-            Text(stringResource(R.string.action_back))
-        }
-    }
-}
-
 /** "Delete check-in?" confirmation. Nothing is deleted unless the user taps Delete. */
 @Composable
 private fun DeleteConfirmationDialog(
@@ -358,21 +329,7 @@ private fun DeleteConfirmationDialog(
     )
 }
 
-/** Full date and time such as "Sun, Nov 8, 2026, 7:30 PM", in the phone's language and 12/24 h setting. */
-@Composable
-private fun formatDateTime(millis: Long): String {
-    val locale = LocalConfiguration.current.locales[0]
-    // The user's 12/24 h toggle; the skeleton letter "j" would only use the locale's default
-    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    return remember(millis, locale, is24Hour) {
-        val skeleton = if (is24Hour) "EEEMMMdyyyyHmm" else "EEEMMMdyyyyhmm"
-        val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
-        DateFormat.format(pattern, Date(millis)).toString()
-    }
-}
-
-@Preview(name = "Light", showBackground = true)
-@Preview(name = "Dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@ThemePreviews
 @Composable
 private fun CheckinDetailPreview() {
     FinalProjectGroup4Theme {
@@ -385,7 +342,7 @@ private fun CheckinDetailPreview() {
     }
 }
 
-@Preview(name = "Not found", showBackground = true)
+@ThemePreviews
 @Composable
 private fun CheckinDetailNotFoundPreview() {
     FinalProjectGroup4Theme {
