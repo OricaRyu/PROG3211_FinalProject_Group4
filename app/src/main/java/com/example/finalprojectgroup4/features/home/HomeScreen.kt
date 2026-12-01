@@ -1,6 +1,5 @@
 package com.example.finalprojectgroup4.features.home
 
-import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,14 +28,13 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.ui.components.CheckinCard
@@ -44,7 +42,9 @@ import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.SyncStatusChip
 import com.example.finalprojectgroup4.ui.components.colors
 import com.example.finalprojectgroup4.ui.components.labelRes
+import com.example.finalprojectgroup4.ui.preview.ThemePreviews
 import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
+import com.example.finalprojectgroup4.ui.theme.Spacing
 
 /**
  * Mandatory Home: nearby venues, latest check-ins and the FAB.
@@ -63,8 +63,9 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel()
 ) {
-    // Redraws Home whenever the ViewModel publishes a new HomeUiState
-    val uiState by viewModel.uiState.collectAsState()
+    // Redraws Home whenever the ViewModel publishes a new HomeUiState.
+    // Stops collecting while the app is in the background.
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     HomeContent(
         uiState = uiState,
@@ -98,7 +99,8 @@ fun HomeContent(
                 actions = {
                     SyncStatusChip(
                         synced = uiState.isSynced,
-                        modifier = Modifier.padding(end = 4.dp)
+                        modifier = Modifier.padding(end = 4.dp),
+                        onTopBar = true
                     )
                     IconButton(onClick = onLogout) {
                         Icon(
@@ -110,7 +112,12 @@ fun HomeContent(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddCheckin) {
+            // Solid brand colour so the main action stands out (default is a pale container)
+            FloatingActionButton(
+                onClick = onAddCheckin,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_new_checkin))
             }
         }
@@ -120,8 +127,13 @@ fun HomeContent(
                 .fillMaxSize()
                 .padding(innerPadding),
             // Extra bottom padding so the FAB never covers the last card
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                start = Spacing.ScreenPadding,
+                end = Spacing.ScreenPadding,
+                top = Spacing.SmallGap,
+                bottom = Spacing.FabClearance
+            ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.ItemGap)
         ) {
             // --- Nearby now ---
             item { SectionHeader(text = stringResource(R.string.home_nearby_now)) }
@@ -146,11 +158,12 @@ fun HomeContent(
             item {
                 SectionHeader(
                     text = stringResource(R.string.home_latest_checkins),
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = Spacing.SmallGap)
                 )
             }
 
-            if (uiState.recentCheckins.isEmpty()) {
+            // Nothing while loading, so "No check-ins yet" doesn't flash before the list arrives
+            if (uiState.recentCheckins.isEmpty() && !uiState.isLoadingCheckins) {
                 item { EmptyMessage(text = stringResource(R.string.home_no_checkins)) }
             }
             items(uiState.recentCheckins, key = { "checkin-${it.id}" }) { checkin ->
@@ -252,8 +265,7 @@ private fun distanceText(meters: Int): String =
     if (meters < 1000) stringResource(R.string.distance_meters, meters)
     else stringResource(R.string.distance_km, meters / 1000f)
 
-@Preview(name = "Light", showBackground = true)
-@Preview(name = "Dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@ThemePreviews
 @Composable
 private fun HomeContentPreview() {
     FinalProjectGroup4Theme {
@@ -271,7 +283,7 @@ private fun HomeContentPreview() {
     }
 }
 
-@Preview(name = "Empty", showBackground = true)
+@ThemePreviews
 @Composable
 private fun HomeContentEmptyPreview() {
     FinalProjectGroup4Theme {

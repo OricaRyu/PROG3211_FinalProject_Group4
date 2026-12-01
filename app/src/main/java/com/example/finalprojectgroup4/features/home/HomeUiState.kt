@@ -10,7 +10,9 @@ import com.example.finalprojectgroup4.data.model.Category
 data class HomeUiState(
     val nearbyVenues: List<NearbyVenueItem> = emptyList(),
     val recentCheckins: List<RecentCheckinItem> = emptyList(),
-    val isSynced: Boolean = false
+    val isSynced: Boolean = false,
+    /** True until the first list of check-ins arrives from the database. */
+    val isLoadingCheckins: Boolean = false
 )
 
 /**
@@ -28,7 +30,7 @@ data class NearbyVenueItem(
 
 /**
  * One check-in in the "Latest check-ins" section.
- * Later this is built from a saved Checkin (Track B).
+ * HomeViewModel builds it from a saved Checkin.
  *
  * Kind: data class. Owner: Track A (Sébastien).
  */

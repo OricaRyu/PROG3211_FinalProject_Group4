@@ -1,6 +1,5 @@
 package com.example.finalprojectgroup4.ui.components
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -25,8 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Category
-import java.util.Date
-import java.util.Locale
 
 /**
  * One check-in row: venue, category, note preview and date. Used on Home and the Check-ins list.
@@ -50,10 +46,7 @@ fun CheckinCard(
     else stringResource(R.string.format_subtitle, categoryLabel, note)
 
     // Short date such as "Nov 8", in the order the phone's language expects
-    val dateText = remember(createdAt) {
-        val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMd")
-        DateFormat.format(pattern, Date(createdAt)).toString()
-    }
+    val dateText = formatShortDate(createdAt)
 
     OutlinedCard(
         onClick = onClick,

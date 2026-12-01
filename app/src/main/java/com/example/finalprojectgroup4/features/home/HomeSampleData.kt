@@ -3,11 +3,11 @@ package com.example.finalprojectgroup4.features.home
 import com.example.finalprojectgroup4.data.model.Category
 
 /**
- * Temporary sample data for Home, matching the Figma mockup.
+ * Sample data for Home, matching the Figma mockup.
  * These names and notes are fake records, not UI text, so they live here instead of strings.xml.
  *
- * To replace: HomeViewModel loads real data from VenueRepository (Track D) and
- * CheckinRepository (Track B); then delete this file.
+ * nearbyVenues: still shown in the app until #34 (Track D) loads real venues.
+ * recentCheckins: previews only; the app shows the user's real check-ins.
  *
  * Kind: object. Owner: Track A (Sébastien).
  */
