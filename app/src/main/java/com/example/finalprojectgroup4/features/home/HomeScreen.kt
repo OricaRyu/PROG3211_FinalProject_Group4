@@ -1,5 +1,7 @@
 package com.example.finalprojectgroup4.features.home
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +30,7 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
+import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.ui.components.CheckinCard
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.SyncStatusChip
@@ -66,6 +70,19 @@ fun HomeScreen(
     // Redraws Home whenever the ViewModel publishes a new HomeUiState.
     // Stops collecting while the app is in the background.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Whatever the user answers, load venues: the ViewModel uses the fallback location if denied
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { viewModel.loadNearbyVenues() }
+
+    LaunchedEffect(Unit) {
+        if (viewModel.shouldAskForPermission()) {
+            permissionLauncher.launch(LocationProvider.PERMISSIONS)
+        } else {
+            viewModel.loadNearbyVenues()
+        }
+    }
 
     HomeContent(
         uiState = uiState,
@@ -138,7 +155,9 @@ fun HomeContent(
             // --- Nearby now ---
             item { SectionHeader(text = stringResource(R.string.home_nearby_now)) }
 
-            if (uiState.nearbyVenues.isEmpty()) {
+            if (uiState.isLoadingVenues) {
+                item { EmptyMessage(text = stringResource(R.string.home_loading_nearby)) }
+            } else if (uiState.nearbyVenues.isEmpty()) {
                 item { EmptyMessage(text = stringResource(R.string.home_no_nearby)) }
             }
             items(uiState.nearbyVenues, key = { "venue-${it.id}" }) { venue ->
