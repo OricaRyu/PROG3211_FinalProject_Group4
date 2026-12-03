@@ -28,40 +28,66 @@ class LocationProvider(context: Context) {
     private val locationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
     /** True when the user allowed precise or approximate location. */
-    fun hasPermission(): Boolean = PERMISSIONS.any {
-        ContextCompat.checkSelfPermission(appContext, it) == PackageManager.PERMISSION_GRANTED
-    }
+    fun hasPermission(): Boolean = PERMISSIONS.any(::isGranted)
+
+    private fun isGranted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Providers the app may use with the permission it holds: GPS needs precise (fine) location,
+     * while NETWORK works with approximate (coarse) location too. Asking for GPS with coarse-only
+     * permission throws SecurityException.
+     */
+    private fun allowedProviders(): List<String> =
+        if (isGranted(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        } else {
+            listOf(LocationManager.NETWORK_PROVIDER)
+        }
 
     /** The user's position, or [FALLBACK] when we can't get it. Never throws. */
     suspend fun currentOrFallback(): GeoPoint {
         if (!hasPermission()) return FALLBACK
-        return try {
-            val location = withTimeoutOrNull(FIX_TIMEOUT_MS) { requestFix() } ?: lastKnown()
-            if (location != null) GeoPoint(location.latitude, location.longitude) else FALLBACK
-        } catch (e: SecurityException) {
-            // Permission revoked between the check and the request
-            FALLBACK
-        }
+        val location = withTimeoutOrNull(FIX_TIMEOUT_MS) { requestFix() } ?: lastKnown()
+        return if (location != null) GeoPoint(location.latitude, location.longitude) else FALLBACK
     }
 
-    /** Asks the best enabled provider for one fresh fix. */
+    /** Asks each allowed, enabled provider for one fresh fix; the first one that answers wins. */
     private suspend fun requestFix(): Location? {
-        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .firstOrNull { locationManager.isProviderEnabled(it) } ?: return null
-        return suspendCancellableCoroutine { continuation ->
+        for (provider in allowedProviders()) {
+            // Each provider has its own try/catch so one failing doesn't stop the others
+            val location = try {
+                if (!locationManager.isProviderEnabled(provider)) null else requestFrom(provider)
+            } catch (e: SecurityException) {
+                null
+            } catch (e: IllegalArgumentException) {
+                null // provider doesn't exist on this device
+            }
+            if (location != null) return location
+        }
+        return null
+    }
+
+    private suspend fun requestFrom(provider: String): Location? =
+        suspendCancellableCoroutine { continuation ->
             val signal = CancellationSignal()
             continuation.invokeOnCancellation { signal.cancel() }
             LocationManagerCompat.getCurrentLocation(
                 locationManager, provider, signal, Executor { it.run() }
             ) { location -> continuation.resumeWith(Result.success(location)) }
         }
-    }
 
     /** Older position the phone already knows, used if a fresh fix doesn't arrive in time. */
     private fun lastKnown(): Location? =
-        locationManager.getProviders(true)
-            .mapNotNull { locationManager.getLastKnownLocation(it) }
-            .maxByOrNull { it.time }
+        allowedProviders().mapNotNull { provider ->
+            try {
+                locationManager.getLastKnownLocation(provider)
+            } catch (e: SecurityException) {
+                null
+            } catch (e: IllegalArgumentException) {
+                null
+            }
+        }.maxByOrNull { it.time }
 
     companion object {
         val PERMISSIONS = arrayOf(

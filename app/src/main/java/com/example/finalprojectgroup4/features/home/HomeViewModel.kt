@@ -7,6 +7,7 @@ import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.data.repository.CheckinRepository
 import com.example.finalprojectgroup4.data.repository.VenueRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,44 +33,76 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val locationProvider = LocationProvider(application)
 
     private val nearbyVenues = MutableStateFlow<List<NearbyVenueItem>>(emptyList())
-    private val isLoadingVenues = MutableStateFlow(false)
 
-    /** True once venues were requested, so rotating the screen doesn't ask for permission again. */
-    var venuesRequested = false
-        private set
+    // Starts true so "No venues found" doesn't flash before the first load (or during the permission dialog)
+    private val isLoadingVenues = MutableStateFlow(true)
+    private val venuesError = MutableStateFlow(false)
 
-    /** True when Home should show the permission dialog (nothing loaded yet and not allowed). */
-    fun shouldAskForPermission(): Boolean = !venuesRequested && !locationProvider.hasPermission()
+    private var loadJob: Job? = null
+
+    /** Whether the running load started with location permission. */
+    private var loadingWithPermission = false
+
+    /** Null until a load succeeds; then whether that load had location permission. */
+    private var loadedWithPermission: Boolean? = null
+
+    /** True once the permission dialog was launched, so a rotation doesn't launch it again. */
+    private var permissionRequested = false
+
+    /** True when Home should show the permission dialog. */
+    fun shouldAskForPermission(): Boolean = !permissionRequested && !locationProvider.hasPermission()
+
+    /** Call right before launching the dialog. */
+    fun markPermissionRequested() {
+        permissionRequested = true
+    }
 
     /**
-     * Loads venues around the user. Call it once the permission dialog is answered (or skipped
-     * because it was already granted). If location is denied or unavailable, the fixed fallback
-     * point is used, so Home still shows venues.
+     * Loads venues around the user. If location is denied or unavailable, the fixed fallback point
+     * is used, so Home still shows venues.
+     *
+     * Safe to call often (permission result, screen resume, Retry button):
+     * - does nothing while a load with the same permission is running
+     * - does nothing after a successful load, unless permission was granted since (for example in
+     *   Settings), in which case it reloads around the real location
+     * - runs again after a failure
      */
     fun loadNearbyVenues() {
-        if (venuesRequested) return
-        venuesRequested = true
-        viewModelScope.launch {
+        val hasPermission = locationProvider.hasPermission()
+        if (loadJob?.isActive == true && loadingWithPermission == hasPermission) return
+        val loaded = loadedWithPermission
+        if (loaded != null && (loaded || !hasPermission)) return
+
+        loadJob?.cancel()
+        loadingWithPermission = hasPermission
+        loadJob = viewModelScope.launch {
             isLoadingVenues.value = true
+            venuesError.value = false
             try {
                 val point = locationProvider.currentOrFallback()
                 nearbyVenues.value = venueRepository.nearby(point.latitude, point.longitude)
                     .map { it.toNearbyItem(point.latitude, point.longitude) }
                     .sortedBy { it.distanceMeters }
+                loadedWithPermission = hasPermission
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // TODO (#39): show a message for no network / API errors instead of an empty list
+                // TODO (#39): different messages for no network / no results / API errors
                 nearbyVenues.value = emptyList()
-            } finally {
-                isLoadingVenues.value = false
+                venuesError.value = true
             }
+            isLoadingVenues.value = false
         }
+    }
+
+    /** Home came back to the foreground: pick up a permission granted in Settings, or retry a failure. */
+    fun onResume() {
+        if (permissionRequested || locationProvider.hasPermission()) loadNearbyVenues()
     }
 
     val uiState: StateFlow<HomeUiState> =
         // The repository already sorts newest first and leaves out deleted check-ins
-        combine(repository.checkins, nearbyVenues, isLoadingVenues) { checkins, venues, loadingVenues ->
+        combine(repository.checkins, nearbyVenues, isLoadingVenues, venuesError) { checkins, venues, loadingVenues, error ->
             HomeUiState(
                 nearbyVenues = venues,
                 recentCheckins = checkins.take(RECENT_LIMIT).map { checkin ->
@@ -86,7 +119,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 // TODO (#45, Track C): also reflect pushes in progress and network state
                 isSynced = checkins.all { it.synced },
                 isLoadingCheckins = false,
-                isLoadingVenues = loadingVenues
+                isLoadingVenues = loadingVenues,
+                venuesError = error
             )
         }.stateIn(
             scope = viewModelScope,
@@ -94,7 +128,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             // Loading until the first list arrives, so "No check-ins yet" doesn't flash
             initialValue = HomeUiState(
                 isSynced = true, // nothing known yet; avoids flashing "Not synced" on launch
-                isLoadingCheckins = true
+                isLoadingCheckins = true,
+                isLoadingVenues = true
             )
         )
 

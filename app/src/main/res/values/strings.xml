@@ -35,6 +35,7 @@
     <string name="home_latest_checkins">Latest check-ins</string>
     <string name="home_powered_by_geoapify">Powered by Geoapify</string>
     <string name="home_loading_nearby">Finding venues near you…</string>
+    <string name="home_venues_error">Couldn\'t load nearby venues. Check your connection and try again.</string>
     <string name="home_no_nearby">No venues found nearby.</string>
     <string name="home_no_checkins">No check-ins yet. Tap + to add your first one.</string>
     <string name="action_check_in">Check in</string>
