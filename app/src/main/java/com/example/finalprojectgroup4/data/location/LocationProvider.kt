@@ -33,17 +33,8 @@ class LocationProvider(context: Context) {
     private fun isGranted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
 
-    /**
-     * Providers the app may use with the permission it holds: GPS needs precise (fine) location,
-     * while NETWORK works with approximate (coarse) location too. Asking for GPS with coarse-only
-     * permission throws SecurityException.
-     */
     private fun allowedProviders(): List<String> =
-        if (isGranted(Manifest.permission.ACCESS_FINE_LOCATION)) {
-            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-        } else {
-            listOf(LocationManager.NETWORK_PROVIDER)
-        }
+        providersFor(hasFineLocation = isGranted(Manifest.permission.ACCESS_FINE_LOCATION))
 
     /** The user's position, or [FALLBACK] when we can't get it. Never throws. */
     suspend fun currentOrFallback(): GeoPoint {
@@ -90,6 +81,18 @@ class LocationProvider(context: Context) {
         }.maxByOrNull { it.time }
 
     companion object {
+        /**
+         * Providers the app may use with the permission it holds: GPS needs precise (fine) location,
+         * while NETWORK works with approximate (coarse) location too. Asking for GPS with
+         * coarse-only permission throws SecurityException.
+         */
+        internal fun providersFor(hasFineLocation: Boolean): List<String> =
+            if (hasFineLocation) {
+                listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            } else {
+                listOf(LocationManager.NETWORK_PROVIDER)
+            }
+
         val PERMISSIONS = arrayOf(
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION
