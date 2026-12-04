@@ -1,0 +1,77 @@
+package com.example.finalprojectgroup4
+
+import com.example.finalprojectgroup4.data.remote.GeoapifyClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GeoapifyClientParseTest {
+
+    private val client = GeoapifyClient(apiKey = "test")
+
+    private fun feature(props: String) = """{"type":"Feature","properties":$props}"""
+    private fun collection(vararg features: String) =
+        """{"type":"FeatureCollection","features":[${features.joinToString(",")}]}"""
+
+    @Test
+    fun parsesAllFieldsOfAValidFeature() {
+        val json = collection(
+            feature(
+                """{"place_id":"abc","name":"Blue Door","lat":43.65,"lon":-79.38,
+                    "formatted":"1 Main St, Toronto","categories":["catering.restaurant","catering"]}"""
+            )
+        )
+        val venue = client.parseVenues(json).single()
+        assertEquals("abc", venue.placeId)
+        assertEquals("Blue Door", venue.name)
+        assertEquals(43.65, venue.latitude, 0.0)
+        assertEquals(-79.38, venue.longitude, 0.0)
+        assertEquals("1 Main St, Toronto", venue.address)
+        assertEquals("catering.restaurant", venue.category)
+    }
+
+    @Test
+    fun skipsFeaturesWithMissingNameIdOrCoordinates() {
+        val json = collection(
+            feature("""{"place_id":"1","lat":1.0,"lon":2.0}"""),            // no name
+            feature("""{"name":"X","lat":1.0,"lon":2.0}"""),                // no place_id
+            feature("""{"place_id":"3","name":"X","lon":2.0}"""),           // no lat
+            feature("""{"place_id":"4","name":"Good","lat":1.0,"lon":2.0}""")
+        )
+        assertEquals(listOf("4"), client.parseVenues(json).map { it.placeId })
+    }
+
+    @Test
+    fun missingOptionalFieldsGiveEmptyStrings() {
+        val venue = client.parseVenues(
+            collection(feature("""{"place_id":"1","name":"X","lat":1.0,"lon":2.0}"""))
+        ).single()
+        assertEquals("", venue.address)
+        assertEquals("", venue.category)
+    }
+
+    @Test
+    fun noFeaturesGivesEmptyList() {
+        assertTrue(client.parseVenues("""{"type":"FeatureCollection"}""").isEmpty())
+        assertTrue(client.parseVenues(collection()).isEmpty())
+    }
+
+    @Test
+    fun jsonNullNameIsSkippedNotShownAsTheTextNull() {
+        val json = collection(
+            feature("""{"place_id":"1","name":null,"lat":1.0,"lon":2.0}"""),
+            feature("""{"place_id":"2","name":"Good","lat":1.0,"lon":2.0,"formatted":null,"categories":[null]}""")
+        )
+        val venues = client.parseVenues(json)
+        assertEquals(listOf("2"), venues.map { it.placeId })
+        assertEquals("", venues.single().address)
+        assertEquals("", venues.single().category)
+    }
+
+    @Test
+    fun oneBadEntryDoesNotDropTheValidOnes() {
+        val json = """{"features":[null, 5, {"properties":null},
+            ${feature("""{"place_id":"ok","name":"Good","lat":1.0,"lon":2.0}""")}]}"""
+        assertEquals(listOf("ok"), client.parseVenues(json).map { it.placeId })
+    }
+}

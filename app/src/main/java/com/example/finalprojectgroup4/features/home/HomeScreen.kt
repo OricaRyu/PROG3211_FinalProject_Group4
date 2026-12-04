@@ -1,5 +1,7 @@
 package com.example.finalprojectgroup4.features.home
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,16 +29,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
+import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.ui.components.CheckinCard
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.SyncStatusChip
@@ -67,8 +74,26 @@ fun HomeScreen(
     // Stops collecting while the app is in the background.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    // Whatever the user answers, load venues: the ViewModel uses the fallback location if denied
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { viewModel.loadNearbyVenues() }
+
+    LaunchedEffect(Unit) {
+        if (viewModel.shouldAskForPermission()) {
+            viewModel.markPermissionRequested()
+            permissionLauncher.launch(LocationProvider.PERMISSIONS)
+        } else {
+            viewModel.loadNearbyVenues()
+        }
+    }
+
+    // Coming back from Settings after granting permission, or after a failed load, reloads venues
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
+
     HomeContent(
         uiState = uiState,
+        onRetryVenues = viewModel::loadNearbyVenues,
         onAddCheckin = onAddCheckin,
         onVenueCheckIn = onVenueCheckIn,
         onCheckinClick = onCheckinClick,
@@ -85,6 +110,7 @@ fun HomeScreen(
 @Composable
 fun HomeContent(
     uiState: HomeUiState,
+    onRetryVenues: () -> Unit,
     onAddCheckin: () -> Unit,
     onVenueCheckIn: (venueId: String) -> Unit,
     onCheckinClick: (checkinId: String) -> Unit,
@@ -138,7 +164,11 @@ fun HomeContent(
             // --- Nearby now ---
             item { SectionHeader(text = stringResource(R.string.home_nearby_now)) }
 
-            if (uiState.nearbyVenues.isEmpty()) {
+            if (uiState.isLoadingVenues) {
+                item { EmptyMessage(text = stringResource(R.string.home_loading_nearby)) }
+            } else if (uiState.venuesError) {
+                item { VenuesError(onRetry = onRetryVenues) }
+            } else if (uiState.nearbyVenues.isEmpty()) {
                 item { EmptyMessage(text = stringResource(R.string.home_no_nearby)) }
             }
             items(uiState.nearbyVenues, key = { "venue-${it.id}" }) { venue ->
@@ -188,6 +218,24 @@ private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier
     )
+}
+
+/** Shown when the venue request failed, with a way to try again. */
+@Composable
+private fun VenuesError(onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = stringResource(R.string.home_venues_error),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+    }
 }
 
 /** Shown in place of a section's cards when it has nothing to show. */
@@ -275,6 +323,7 @@ private fun HomeContentPreview() {
                 recentCheckins = HomeSampleData.recentCheckins,
                 isSynced = true
             ),
+            onRetryVenues = {},
             onAddCheckin = {},
             onVenueCheckIn = {},
             onCheckinClick = {},
@@ -289,6 +338,7 @@ private fun HomeContentEmptyPreview() {
     FinalProjectGroup4Theme {
         HomeContent(
             uiState = HomeUiState(),
+            onRetryVenues = {},
             onAddCheckin = {},
             onVenueCheckIn = {},
             onCheckinClick = {},

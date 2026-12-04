@@ -12,12 +12,16 @@ data class HomeUiState(
     val recentCheckins: List<RecentCheckinItem> = emptyList(),
     val isSynced: Boolean = false,
     /** True until the first list of check-ins arrives from the database. */
-    val isLoadingCheckins: Boolean = false
+    val isLoadingCheckins: Boolean = false,
+    /** True while nearby venues are being fetched. */
+    val isLoadingVenues: Boolean = false,
+    /** True when the last venue request failed (shown with a Retry button, not as "no venues"). */
+    val venuesError: Boolean = false
 )
 
 /**
  * One venue in the "Nearby now" section.
- * Later this is built from a Geoapify Venue (Track D).
+ * Built from a Geoapify Venue (see toNearbyItem).
  *
  * Kind: data class. Owner: Track A (Sébastien).
  */

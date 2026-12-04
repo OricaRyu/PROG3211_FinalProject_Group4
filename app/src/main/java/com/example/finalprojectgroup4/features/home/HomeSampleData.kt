@@ -6,7 +6,7 @@ import com.example.finalprojectgroup4.data.model.Category
  * Sample data for Home, matching the Figma mockup.
  * These names and notes are fake records, not UI text, so they live here instead of strings.xml.
  *
- * nearbyVenues: still shown in the app until #34 (Track D) loads real venues.
+ * nearbyVenues: previews only; the app loads real venues from Geoapify.
  * recentCheckins: previews only; the app shows the user's real check-ins.
  *
  * Kind: object. Owner: Track A (Sébastien).

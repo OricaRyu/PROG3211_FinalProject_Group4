@@ -3,59 +3,139 @@ package com.example.finalprojectgroup4.features.home
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.data.repository.CheckinRepository
+import com.example.finalprojectgroup4.data.repository.VenueRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * Holds Home's state and survives screen rotation.
  *
  * Latest check-ins come from CheckinRepository, so they are the signed-in user's real ones
  * and update as soon as one is added, edited or deleted.
+ * Nearby venues come from VenueRepository (Geoapify), around the user's location or the fallback point.
  *
- * It is an AndroidViewModel because CheckinRepository needs the app's Context to open the database.
+ * It is an AndroidViewModel because the repositories and LocationProvider need the app's Context.
  *
  * Kind: class extending AndroidViewModel. Owner: Track A (Sébastien), with Track D.
  */
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = CheckinRepository.getInstance(application)
+    private val venueRepository = VenueRepository()
+    private val locationProvider = LocationProvider(application)
+
+    private val nearbyVenues = MutableStateFlow<List<NearbyVenueItem>>(emptyList())
+
+    // Starts true so "No venues found" doesn't flash before the first load (or during the permission dialog)
+    private val isLoadingVenues = MutableStateFlow(true)
+    private val venuesError = MutableStateFlow(false)
+
+    private var loadJob: Job? = null
+
+    /** Whether the running load started with location permission. */
+    private var loadingWithPermission = false
+
+    /** Null until a load succeeds; then whether that load had location permission. */
+    private var loadedWithPermission: Boolean? = null
+
+    /** True once the permission dialog was launched, so a rotation doesn't launch it again. */
+    private var permissionRequested = false
+
+    /** True when Home should show the permission dialog. */
+    fun shouldAskForPermission(): Boolean = !permissionRequested && !locationProvider.hasPermission()
+
+    /** Call right before launching the dialog. */
+    fun markPermissionRequested() {
+        permissionRequested = true
+    }
+
+    /**
+     * Loads venues around the user. If location is denied or unavailable, the fixed fallback point
+     * is used, so Home still shows venues.
+     *
+     * Safe to call often (permission result, screen resume, Retry button):
+     * - does nothing while a load with the same permission is running
+     * - does nothing after a successful load, unless permission was granted since (for example in
+     *   Settings), in which case it reloads around the real location
+     * - runs again if permission is granted but only the fallback point was available
+     * - runs again after a failure
+     */
+    fun loadNearbyVenues() {
+        val hasPermission = locationProvider.hasPermission()
+        if (loadJob?.isActive == true && loadingWithPermission == hasPermission) return
+        val loaded = loadedWithPermission
+        if (loaded != null && (loaded || !hasPermission)) return
+
+        loadJob?.cancel()
+        loadingWithPermission = hasPermission
+        loadJob = viewModelScope.launch {
+            isLoadingVenues.value = true
+            venuesError.value = false
+            try {
+                val result = locationProvider.currentOrFallback()
+                val point = result.point
+                nearbyVenues.value = venueRepository.nearby(point.latitude, point.longitude)
+                    .map { it.toNearbyItem(point.latitude, point.longitude) }
+                    .sortedBy { it.distanceMeters }
+                // Permission but only the fallback point (location off, no fix): not a real load,
+                // so the next resume or Retry tries again for the real location.
+                loadedWithPermission = hasPermission && !result.isFallback
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // TODO (#39): different messages for no network / no results / API errors
+                nearbyVenues.value = emptyList()
+                venuesError.value = true
+            }
+            isLoadingVenues.value = false
+        }
+    }
+
+    /** Home came back to the foreground: pick up a permission granted in Settings, or retry a failure. */
+    fun onResume() {
+        if (permissionRequested || locationProvider.hasPermission()) loadNearbyVenues()
+    }
 
     val uiState: StateFlow<HomeUiState> =
         // The repository already sorts newest first and leaves out deleted check-ins
-        repository.checkins
-            .map { checkins ->
-                HomeUiState(
-                    // TODO (#34, Track D): load from VenueRepository with the user's location
-                    nearbyVenues = HomeSampleData.nearbyVenues,
-                    recentCheckins = checkins.take(RECENT_LIMIT).map { checkin ->
-                        RecentCheckinItem(
-                            id = checkin.id,
-                            venueName = checkin.venueName,
-                            category = checkin.category,
-                            note = checkin.note.orEmpty(), // note is optional in the model
-                            createdAt = checkin.createdAt
-                        )
-                    },
-                    // Synced only when every check-in has reached Firestore, so Home never says
-                    // "Synced" while Detail says "Not synced" for one of them.
-                    // TODO (#45, Track C): also reflect pushes in progress and network state
-                    isSynced = checkins.all { it.synced },
-                    isLoadingCheckins = false
-                )
-            }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                // Loading until the first list arrives, so "No check-ins yet" doesn't flash
-                initialValue = HomeUiState(
-                    nearbyVenues = HomeSampleData.nearbyVenues,
-                    isSynced = true, // nothing known yet; avoids flashing "Not synced" on launch
-                    isLoadingCheckins = true
-                )
+        combine(repository.checkins, nearbyVenues, isLoadingVenues, venuesError) { checkins, venues, loadingVenues, error ->
+            HomeUiState(
+                nearbyVenues = venues,
+                recentCheckins = checkins.take(RECENT_LIMIT).map { checkin ->
+                    RecentCheckinItem(
+                        id = checkin.id,
+                        venueName = checkin.venueName,
+                        category = checkin.category,
+                        note = checkin.note.orEmpty(), // note is optional in the model
+                        createdAt = checkin.createdAt
+                    )
+                },
+                // Synced only when every check-in has reached Firestore, so Home never says
+                // "Synced" while Detail says "Not synced" for one of them.
+                // TODO (#45, Track C): also reflect pushes in progress and network state
+                isSynced = checkins.all { it.synced },
+                isLoadingCheckins = false,
+                isLoadingVenues = loadingVenues,
+                venuesError = error
             )
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            // Loading until the first list arrives, so "No check-ins yet" doesn't flash
+            initialValue = HomeUiState(
+                isSynced = true, // nothing known yet; avoids flashing "Not synced" on launch
+                isLoadingCheckins = true,
+                isLoadingVenues = true
+            )
+        )
 
     private companion object {
         /** How many check-ins Home shows; the Check-ins tab has the full list. */
