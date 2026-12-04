@@ -9,38 +9,29 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 
-/** What the venue search box shows under it. */
+// What the search box shows under it
 sealed interface VenueSearchResult {
-    /** Nothing typed yet, or too short to search. */
+    // Nothing typed, or text too short
     data object Idle : VenueSearchResult
 
-    /** Text changed and a request is pending or running; older results are hidden meanwhile. */
+    // Waiting to search, or searching
     data object Searching : VenueSearchResult
 
-    /** Matches; an empty list means "no venues found". */
+    // Matches; an empty list means no venues found
     data class Found(val venues: List<Venue>) : VenueSearchResult
 
-    /** The request failed (network, API key, parsing). */
+    // The search failed
     data object Failed : VenueSearchResult
 }
 
-/** Wait this long after the last keystroke before searching. */
+// Pause after the last keystroke before searching
 internal const val SEARCH_DEBOUNCE_MS = 400L
 
-/** Shorter text gives too many random matches, so no request is made. */
+// Shortest text that is searched
 internal const val SEARCH_MIN_LENGTH = 3
 
-/**
- * Turns what the user types into search results, without a request per keystroke:
- * - a valid new text shows [VenueSearchResult.Searching] at once, so results for the old text
- *   never stay under the new one, then waits [debounceMs]
- * - text shorter than [minLength] gives [VenueSearchResult.Idle] with no request
- * - the same text (after trimming) as the previous one is ignored
- * - a newer request cancels the running one, so an old slow response can never replace the
- *   results of newer text
- *
- * [search] does the request; any exception it throws becomes [VenueSearchResult.Failed].
- */
+// Turns typed text into search results, one search after typing stops.
+// A new text cancels the running search; a failed search gives Failed.
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun Flow<String>.toVenueSearchResults(
     debounceMs: Long = SEARCH_DEBOUNCE_MS,
@@ -55,7 +46,7 @@ internal fun Flow<String>.toVenueSearchResults(
                 return@transformLatest
             }
             emit(VenueSearchResult.Searching)
-            // transformLatest cancels this wait when the next keystroke arrives: that is the debounce
+            // a new keystroke cancels this wait
             delay(debounceMs)
             try {
                 emit(VenueSearchResult.Found(search(text)))
