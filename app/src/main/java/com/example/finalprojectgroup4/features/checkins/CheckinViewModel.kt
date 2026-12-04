@@ -124,13 +124,8 @@ class CheckinViewModel(
         change { it.copy(rating = value, ratingError = null) }
 
     fun onNoteChange(value: String) =
-        // Checked while typing, so the error shows as soon as the note passes the limit
         change { it.copy(note = value, noteError = Validators.validateNote(value).errorOrNull()) }
 
-    /**
-     * A venue was picked from the search: fills the Venue and Address fields.
-     * A blank address from the search keeps what the user already typed.
-     */
     fun onVenueSelected(venue: Venue) =
         change {
             it.copy(
@@ -140,15 +135,15 @@ class CheckinViewModel(
             )
         }
 
-    /** Applies a field change, clears saveFailed, and keeps the draft in the SavedStateHandle. */
+    // Applies a field change, clears saveFailed, and keeps the draft in the SavedStateHandle
     private fun change(edit: (CheckinUiState) -> CheckinUiState) {
         _uiState.update { edit(it).copy(saveFailed = false) }
         saveDraft(_uiState.value)
     }
 
-    // ---------- Save ----------
 
-    /** Validates every field; saves only when all of them pass. */
+
+    // Validates every field; saves only when all of them pass
     fun save() {
         val form = _uiState.value
         // Ignore taps while loading, while a save runs, or after it finished

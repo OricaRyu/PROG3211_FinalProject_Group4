@@ -38,13 +38,8 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
         parseVenues(getJson(url))
     }
 
-    /**
-     * Venues whose name matches [text] (Geoapify autocomplete), ranked closer to the point first.
-     * With [radiusMeters] set, only venues within that distance are returned; with null the point
-     * only biases the ranking (used when the point is the fallback, not the user's real position).
-     * Autocomplete results may lack a category; [Venue.category] is then "".
-     * Throws an Exception on network, HTTP or parsing errors, like [nearbyVenues].
-     */
+     // Venues matching [text] (Geoapify autocomplete), closest to the point first; [radiusMeters] limits
+     // the distance, null only biases the ranking. Throws on network, HTTP or parsing errors.
     suspend fun searchVenues(
         text: String,
         latitude: Double,
@@ -65,7 +60,7 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
         parseVenues(getJson(url), preferAddressLine2 = true).take(limit)
     }
 
-    /** GET the URL and return the body; throws on any HTTP status other than 200. */
+    // GET the URL and return the body; throws on any HTTP status other than 200.
     private fun getJson(url: URL): String {
         val connection = url.openConnection() as HttpURLConnection
         try {
@@ -82,11 +77,8 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
         }
     }
 
-    // Map Venue objects from Geoapify responses in JSON format
-    // Skip responses with missing fields
-    //
-    // preferAddressLine2: search results use the address without the venue name ("formatted" starts
-    // with it); nearby venues keep the full "formatted" address.
+    // Maps Geoapify JSON to Venues, skipping features with missing fields.
+    // preferAddressLine2: use the address without the venue name (search); else the full "formatted" one.
     internal fun parseVenues(json: String, preferAddressLine2: Boolean = false): List<Venue> {
         val features = JSONObject(json).optJSONArray("features") ?: return emptyList()
         return (0 until features.length()).mapNotNull { i ->

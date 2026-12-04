@@ -1,7 +1,6 @@
 package com.example.finalprojectgroup4
 
 import com.example.finalprojectgroup4.data.model.Venue
-import com.example.finalprojectgroup4.features.checkins.VenueSearchRequest
 import com.example.finalprojectgroup4.features.checkins.VenueSearchResult
 import com.example.finalprojectgroup4.features.checkins.toVenueSearchResults
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,7 +21,7 @@ class VenueSearchTest {
     @Test
     fun oneRequestAfterTypingStops() = runTest {
         val queries = mutableListOf<String>()
-        val typed = MutableSharedFlow<VenueSearchRequest>()
+        val typed = MutableSharedFlow<String>()
         val results = mutableListOf<VenueSearchResult>()
         val job = launch {
             typed.toVenueSearchResults(debounceMs = 400, minLength = 3) { queries += it; listOf(venue(it)) }
@@ -32,7 +31,7 @@ class VenueSearchTest {
 
         // Keystrokes 100 ms apart: each restarts the wait
         for (text in listOf("pi", "piz", "pizz", "pizza")) {
-            typed.emit(VenueSearchRequest(text))
+            typed.emit(text)
             advanceTimeBy(100)
         }
         assertEquals(emptyList<String>(), queries) // nothing sent while typing
@@ -47,13 +46,13 @@ class VenueSearchTest {
     @Test
     fun textShorterThanMinimumNeverCallsTheApi() = runTest {
         var calls = 0
-        val typed = MutableSharedFlow<VenueSearchRequest>()
+        val typed = MutableSharedFlow<String>()
         val results = mutableListOf<VenueSearchResult>()
         val job = launch {
             typed.toVenueSearchResults(400, 3) { calls++; emptyList() }.collect { results += it }
         }
         runCurrent()
-        typed.emit(VenueSearchRequest("pi"))
+        typed.emit("pi")
         advanceTimeBy(1000)
         assertEquals(0, calls)
         assertEquals(listOf<VenueSearchResult>(VenueSearchResult.Idle), results)
@@ -62,7 +61,7 @@ class VenueSearchTest {
 
     @Test
     fun slowOldResponseNeverReplacesNewerResults() = runTest {
-        val typed = MutableSharedFlow<VenueSearchRequest>()
+        val typed = MutableSharedFlow<String>()
         val results = mutableListOf<VenueSearchResult>()
         val job = launch {
             typed.toVenueSearchResults(400, 3) { text ->
@@ -71,9 +70,9 @@ class VenueSearchTest {
             }.collect { results += it }
         }
         runCurrent()
-        typed.emit(VenueSearchRequest("pizza"))
+        typed.emit("pizza")
         advanceTimeBy(500) // request for "pizza" is now running
-        typed.emit(VenueSearchRequest("sushi"))
+        typed.emit("sushi")
         advanceTimeBy(500)
         advanceTimeBy(10_000)
         runCurrent()
@@ -84,7 +83,7 @@ class VenueSearchTest {
 
     @Test
     fun failedRequestBecomesFailedAndLaterSearchesStillWork() = runTest {
-        val typed = MutableSharedFlow<VenueSearchRequest>()
+        val typed = MutableSharedFlow<String>()
         val results = mutableListOf<VenueSearchResult>()
         val job = launch {
             typed.toVenueSearchResults(400, 3) { text ->
@@ -92,74 +91,46 @@ class VenueSearchTest {
             }.collect { results += it }
         }
         runCurrent()
-        typed.emit(VenueSearchRequest("bad"))
+        typed.emit("bad")
         advanceTimeBy(500)
         assertEquals(VenueSearchResult.Failed, results.last())
-        typed.emit(VenueSearchRequest("good"))
+        typed.emit("good")
         advanceTimeBy(500)
         assertEquals(VenueSearchResult.Found(listOf(venue("good"))), results.last())
         job.cancel()
     }
 
     @Test
-    fun sameTextCanBeRetriedAfterAFailure() = runTest {
-        var online = false
-        val typed = MutableSharedFlow<VenueSearchRequest>()
-        val results = mutableListOf<VenueSearchResult>()
+    fun sameTextAfterTrimmingDoesNotSearchAgain() = runTest {
+        var calls = 0
+        val typed = MutableSharedFlow<String>()
         val job = launch {
-            typed.toVenueSearchResults(400, 3) { text ->
-                if (!online) error("offline") else listOf(venue(text))
-            }.collect { results += it }
+            typed.toVenueSearchResults(400, 3) { calls++; listOf(venue(it)) }.collect {}
         }
         runCurrent()
-        typed.emit(VenueSearchRequest("pizza"))
+        typed.emit("cafe")
         advanceTimeBy(500)
-        assertEquals(VenueSearchResult.Failed, results.last())
-
-        online = true
-        typed.emit(VenueSearchRequest("pizza ")) // same text after trimming: ignored
-        advanceTimeBy(500)
-        assertEquals(VenueSearchResult.Failed, results.last())
-
-        typed.emit(VenueSearchRequest("pizza", attempt = 1, immediate = true)) // Retry
-        runCurrent() // no typing pause for an explicit retry
-        assertEquals(VenueSearchResult.Found(listOf(venue("pizza"))), results.last())
+        typed.emit("cafe ") // trailing space: same search
+        advanceTimeBy(1000)
+        assertEquals(1, calls)
         job.cancel()
     }
 
     @Test
     fun oldResultsAreHiddenAsSoonAsTheTextChanges() = runTest {
-        val typed = MutableSharedFlow<VenueSearchRequest>()
+        val typed = MutableSharedFlow<String>()
         val results = mutableListOf<VenueSearchResult>()
         val job = launch {
             typed.toVenueSearchResults(400, 3) { listOf(venue(it)) }.collect { results += it }
         }
         runCurrent()
-        typed.emit(VenueSearchRequest("pizza"))
+        typed.emit("pizza")
         advanceTimeBy(500)
         assertEquals(VenueSearchResult.Found(listOf(venue("pizza"))), results.last())
 
-        typed.emit(VenueSearchRequest("sushi"))
+        typed.emit("sushi")
         runCurrent() // well inside the 400 ms pause
         assertEquals(VenueSearchResult.Searching, results.last())
-        job.cancel()
-    }
-
-    @Test
-    fun typingASpaceAfterTheSearchKeyDoesNotSearchAgain() = runTest {
-        var calls = 0
-        val typed = MutableSharedFlow<VenueSearchRequest>()
-        val results = mutableListOf<VenueSearchResult>()
-        val job = launch {
-            typed.toVenueSearchResults(400, 3) { calls++; listOf(venue(it)) }.collect { results += it }
-        }
-        runCurrent()
-        typed.emit(VenueSearchRequest("cafe", attempt = 1, immediate = true)) // Search key
-        runCurrent()
-        typed.emit(VenueSearchRequest("cafe ", attempt = 1, immediate = false)) // trailing space
-        advanceTimeBy(1000)
-        assertEquals(1, calls)
-        assertEquals(VenueSearchResult.Found(listOf(venue("cafe"))), results.last())
         job.cancel()
     }
 }
