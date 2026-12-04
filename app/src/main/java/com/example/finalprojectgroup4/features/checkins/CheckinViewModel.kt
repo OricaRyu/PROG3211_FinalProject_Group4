@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.finalprojectgroup4.data.model.Category
 import com.example.finalprojectgroup4.data.model.Checkin
+import com.example.finalprojectgroup4.data.model.Venue
 import com.example.finalprojectgroup4.data.repository.CheckinRepository
 import com.example.finalprojectgroup4.navigation.Routes
 import com.example.finalprojectgroup4.validation.ValidationResult
@@ -125,6 +126,19 @@ class CheckinViewModel(
     fun onNoteChange(value: String) =
         // Checked while typing, so the error shows as soon as the note passes the limit
         change { it.copy(note = value, noteError = Validators.validateNote(value).errorOrNull()) }
+
+    /**
+     * A venue was picked from the search: fills the Venue and Address fields.
+     * A blank address from the search keeps what the user already typed.
+     */
+    fun onVenueSelected(venue: Venue) =
+        change {
+            it.copy(
+                venueName = venue.name,
+                address = venue.address.ifBlank { it.address },
+                venueError = Validators.validateVenue(venue.name).errorOrNull()
+            )
+        }
 
     /** Applies a field change, clears saveFailed, and keeps the draft in the SavedStateHandle. */
     private fun change(edit: (CheckinUiState) -> CheckinUiState) {
