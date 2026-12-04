@@ -54,9 +54,10 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
     internal fun parseVenues(json: String): List<Venue> {
         val features = JSONObject(json).optJSONArray("features") ?: return emptyList()
         return (0 until features.length()).mapNotNull { i ->
-            val props = features.getJSONObject(i).optJSONObject("properties") ?: return@mapNotNull null
-            val name = props.optString("name")
-            val id = props.optString("place_id")
+            // optJSONObject returns null for a null / non-object entry instead of throwing
+            val props = features.optJSONObject(i)?.optJSONObject("properties") ?: return@mapNotNull null
+            val name = props.stringOrEmpty("name")
+            val id = props.stringOrEmpty("place_id")
             val lat = props.optDouble("lat")
             val lon = props.optDouble("lon")
             if (name.isBlank() || id.isBlank() || lat.isNaN() || lon.isNaN()) return@mapNotNull null
@@ -65,9 +66,15 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 name = name,
                 latitude = lat,
                 longitude = lon,
-                address = props.optString("formatted"),
-                category = props.optJSONArray("categories")?.optString(0).orEmpty()
+                address = props.stringOrEmpty("formatted"),
+                category = props.optJSONArray("categories")?.let { categories ->
+                    if (categories.isNull(0)) "" else categories.optString(0)
+                }.orEmpty()
             )
         }
     }
+
+    // On Android, optString returns the text "null" for a JSON null, so check isNull first
+    private fun JSONObject.stringOrEmpty(key: String): String =
+        if (isNull(key)) "" else optString(key)
 }

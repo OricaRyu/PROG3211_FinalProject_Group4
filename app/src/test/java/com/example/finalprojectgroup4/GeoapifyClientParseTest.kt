@@ -55,4 +55,23 @@ class GeoapifyClientParseTest {
         assertTrue(client.parseVenues("""{"type":"FeatureCollection"}""").isEmpty())
         assertTrue(client.parseVenues(collection()).isEmpty())
     }
+
+    @Test
+    fun jsonNullNameIsSkippedNotShownAsTheTextNull() {
+        val json = collection(
+            feature("""{"place_id":"1","name":null,"lat":1.0,"lon":2.0}"""),
+            feature("""{"place_id":"2","name":"Good","lat":1.0,"lon":2.0,"formatted":null,"categories":[null]}""")
+        )
+        val venues = client.parseVenues(json)
+        assertEquals(listOf("2"), venues.map { it.placeId })
+        assertEquals("", venues.single().address)
+        assertEquals("", venues.single().category)
+    }
+
+    @Test
+    fun oneBadEntryDoesNotDropTheValidOnes() {
+        val json = """{"features":[null, 5, {"properties":null},
+            ${feature("""{"place_id":"ok","name":"Good","lat":1.0,"lon":2.0}""")}]}"""
+        assertEquals(listOf("ok"), client.parseVenues(json).map { it.placeId })
+    }
 }

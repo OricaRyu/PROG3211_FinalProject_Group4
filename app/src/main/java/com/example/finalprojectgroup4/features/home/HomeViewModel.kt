@@ -65,6 +65,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      * - does nothing while a load with the same permission is running
      * - does nothing after a successful load, unless permission was granted since (for example in
      *   Settings), in which case it reloads around the real location
+     * - runs again if permission is granted but only the fallback point was available
      * - runs again after a failure
      */
     fun loadNearbyVenues() {
@@ -79,11 +80,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             isLoadingVenues.value = true
             venuesError.value = false
             try {
-                val point = locationProvider.currentOrFallback()
+                val result = locationProvider.currentOrFallback()
+                val point = result.point
                 nearbyVenues.value = venueRepository.nearby(point.latitude, point.longitude)
                     .map { it.toNearbyItem(point.latitude, point.longitude) }
                     .sortedBy { it.distanceMeters }
-                loadedWithPermission = hasPermission
+                // Permission but only the fallback point (location off, no fix): not a real load,
+                // so the next resume or Retry tries again for the real location.
+                loadedWithPermission = hasPermission && !result.isFallback
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

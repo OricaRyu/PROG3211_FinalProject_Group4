@@ -15,6 +15,9 @@ import java.util.concurrent.Executor
 /** A latitude / longitude pair. */
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
+/** A position plus whether it is the fixed fallback rather than the user's real location. */
+data class LocationResult(val point: GeoPoint, val isFallback: Boolean)
+
 /**
  * Gives the user's current position, or a fixed fallback point when we can't get it.
  * Fallback cases: permission denied, location turned off, or no fix within a few seconds.
@@ -36,19 +39,30 @@ class LocationProvider(context: Context) {
     private fun allowedProviders(): List<String> =
         providersFor(hasFineLocation = isGranted(Manifest.permission.ACCESS_FINE_LOCATION))
 
-    /** The user's position, or [FALLBACK] when we can't get it. Never throws. */
-    suspend fun currentOrFallback(): GeoPoint {
-        if (!hasPermission()) return FALLBACK
-        val location = withTimeoutOrNull(FIX_TIMEOUT_MS) { requestFix() } ?: lastKnown()
-        return if (location != null) GeoPoint(location.latitude, location.longitude) else FALLBACK
+    /**
+     * The user's position, or [FALLBACK] (flagged with isFallback = true) when we can't get it.
+     * Never throws.
+     */
+    suspend fun currentOrFallback(): LocationResult {
+        if (!hasPermission()) return LocationResult(FALLBACK, isFallback = true)
+        val location = requestFix() ?: lastKnown()
+        return if (location != null) {
+            LocationResult(GeoPoint(location.latitude, location.longitude), isFallback = false)
+        } else {
+            LocationResult(FALLBACK, isFallback = true)
+        }
     }
 
-    /** Asks each allowed, enabled provider for one fresh fix; the first one that answers wins. */
+    /**
+     * Asks each allowed, enabled provider for one fresh fix; the first one that answers wins.
+     * Each provider gets its own timeout, so a silent GPS indoors can't starve the network provider.
+     */
     private suspend fun requestFix(): Location? {
         for (provider in allowedProviders()) {
             // Each provider has its own try/catch so one failing doesn't stop the others
             val location = try {
-                if (!locationManager.isProviderEnabled(provider)) null else requestFrom(provider)
+                if (!locationManager.isProviderEnabled(provider)) null
+                else withTimeoutOrNull(PROVIDER_TIMEOUT_MS) { requestFrom(provider) }
             } catch (e: SecurityException) {
                 null
             } catch (e: IllegalArgumentException) {
@@ -101,6 +115,6 @@ class LocationProvider(context: Context) {
         /** Used when location is unavailable: downtown Toronto (same point as the API check screen). */
         val FALLBACK = GeoPoint(43.6532, -79.3832)
 
-        private const val FIX_TIMEOUT_MS = 5_000L
+        private const val PROVIDER_TIMEOUT_MS = 3_000L
     }
 }
