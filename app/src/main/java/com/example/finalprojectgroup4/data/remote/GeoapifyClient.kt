@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 
 /**
  * Calls the Geoapify Places REST API and parses the JSON into [Venue] objects.
@@ -34,6 +35,33 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 "&limit=$limit" +
                 "&apiKey=$apiKey"
         )
+        parseVenues(getJson(url))
+    }
+
+     // Venues matching [text] (Geoapify autocomplete), closest to the point first; [radiusMeters] limits
+     // the distance, null only biases the ranking. Throws on network, HTTP or parsing errors.
+    suspend fun searchVenues(
+        text: String,
+        latitude: Double,
+        longitude: Double,
+        radiusMeters: Int? = 25_000,
+        limit: Int = 5
+    ): List<Venue> = withContext(Dispatchers.IO) {
+        val url = URL(
+            "https://api.geoapify.com/v1/geocode/autocomplete" +
+                "?text=${URLEncoder.encode(text, "UTF-8")}" +
+                "&type=amenity" +
+                (if (radiusMeters != null) "&filter=circle:$longitude,$latitude,$radiusMeters" else "") +
+                "&bias=proximity:$longitude,$latitude" +
+                // Ask for extra: parseVenues drops unnamed features, then we cut back to [limit]
+                "&limit=${limit * 2}" +
+                "&apiKey=$apiKey"
+        )
+        parseVenues(getJson(url), preferAddressLine2 = true).take(limit)
+    }
+
+    // GET the URL and return the body; throws on any HTTP status other than 200.
+    private fun getJson(url: URL): String {
         val connection = url.openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 10_000
@@ -43,15 +71,15 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 val reason = connection.errorStream?.bufferedReader()?.use { it.readText() }
                 error("HTTP $code ${reason.orEmpty().take(120)}")
             }
-            parseVenues(connection.inputStream.bufferedReader().use { it.readText() })
+            return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
         }
     }
 
-    // Map Venue objects from Geoapify responses in JSON format
-    // Skip responses with missing fields
-    internal fun parseVenues(json: String): List<Venue> {
+    // Maps Geoapify JSON to Venues, skipping features with missing fields.
+    // preferAddressLine2: use the address without the venue name (search); else the full "formatted" one.
+    internal fun parseVenues(json: String, preferAddressLine2: Boolean = false): List<Venue> {
         val features = JSONObject(json).optJSONArray("features") ?: return emptyList()
         return (0 until features.length()).mapNotNull { i ->
             // optJSONObject returns null for a null / non-object entry instead of throwing
@@ -66,7 +94,11 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 name = name,
                 latitude = lat,
                 longitude = lon,
-                address = props.stringOrEmpty("formatted"),
+                address = if (preferAddressLine2) {
+                    props.stringOrEmpty("address_line2").ifBlank { props.stringOrEmpty("formatted") }
+                } else {
+                    props.stringOrEmpty("formatted")
+                },
                 category = props.optJSONArray("categories")?.let { categories ->
                     if (categories.isNull(0)) "" else categories.optString(0)
                 }.orEmpty()

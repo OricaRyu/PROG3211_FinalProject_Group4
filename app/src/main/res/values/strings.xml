@@ -51,6 +51,11 @@
 
     <!-- Check-in form (Track B) -->
     <string name="label_venue">Venue</string>
+    <string name="search_venues_label">Search venues</string>
+    <string name="search_venues_hint">Type at least 3 letters</string>
+    <string name="search_venues_searching">Searching…</string>
+    <string name="search_venues_empty">No venues found.</string>
+    <string name="search_venues_error">Couldn\'t search venues. Check your connection and try again.</string>
     <string name="label_address">Address (optional)</string>
     <string name="label_category">Category</string>
     <string name="label_rating">Rating</string>

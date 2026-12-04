@@ -74,4 +74,45 @@ class GeoapifyClientParseTest {
             ${feature("""{"place_id":"ok","name":"Good","lat":1.0,"lon":2.0}""")}]}"""
         assertEquals(listOf("ok"), client.parseVenues(json).map { it.placeId })
     }
+
+    // Shape of a Geoapify autocomplete feature: no "categories", some results have no "name"
+    @Test
+    fun parsesAutocompleteFeatures() {
+        val json = collection(
+            feature(
+                """{"datasource":{"sourcename":"openstreetmap"},"name":"Starbucks","country":"Canada",
+                    "lon":-79.3801,"lat":43.6561,"formatted":"Starbucks, 100 Queen St W, Toronto, ON, Canada",
+                    "address_line1":"Starbucks","address_line2":"100 Queen St W, Toronto, ON, Canada",
+                    "place_id":"autocomplete-1"}"""
+            ),
+            // a plain street address: no name, so it is not a venue
+            feature("""{"lon":-79.38,"lat":43.65,"formatted":"100 Queen St W","place_id":"autocomplete-2"}""")
+        )
+        val venue = client.parseVenues(json, preferAddressLine2 = true).single()
+        assertEquals("Starbucks", venue.name)
+        // address_line2: the address without the venue name (formatted would repeat "Starbucks")
+        assertEquals("100 Queen St W, Toronto, ON, Canada", venue.address)
+        assertEquals("", venue.category)
+    }
+
+    @Test
+    fun addressFallsBackToFormattedWithoutAddressLine2() {
+        val venue = client.parseVenues(
+            collection(feature("""{"place_id":"1","name":"X","lat":1.0,"lon":2.0,"formatted":"X, 1 Main St"}""")),
+            preferAddressLine2 = true
+        ).single()
+        assertEquals("X, 1 Main St", venue.address)
+    }
+
+    @Test
+    fun nearbyVenuesKeepTheFullFormattedAddress() {
+        val venue = client.parseVenues(
+            collection(
+                feature(
+                    """{"place_id":"1","name":"X","lat":1.0,"lon":2.0,"formatted":"X, 1 Main St, Toronto","address_line2":"Toronto"}"""
+                )
+            )
+        ).single()
+        assertEquals("X, 1 Main St, Toronto", venue.address)
+    }
 }

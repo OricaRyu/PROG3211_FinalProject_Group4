@@ -14,4 +14,13 @@ class VenueRepository(private val client: GeoapifyClient = GeoapifyClient()) {
     /** Venues near the point. Throws on network or API errors; the caller decides what to show. */
     suspend fun nearby(latitude: Double, longitude: Double): List<Venue> =
         client.nearbyVenues(latitude, longitude)
+
+    // Venues matching the text, nearest first; limitToArea keeps them within 25 km
+    suspend fun search(
+        text: String,
+        latitude: Double,
+        longitude: Double,
+        limitToArea: Boolean = true
+    ): List<Venue> =
+        client.searchVenues(text, latitude, longitude, radiusMeters = if (limitToArea) 25_000 else null)
 }

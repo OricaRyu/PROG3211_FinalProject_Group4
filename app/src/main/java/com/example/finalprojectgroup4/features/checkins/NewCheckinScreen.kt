@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Category
+import com.example.finalprojectgroup4.data.model.Venue
 import com.example.finalprojectgroup4.ui.components.MessageState
 import com.example.finalprojectgroup4.ui.components.SectionLabel
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
@@ -92,6 +93,7 @@ fun NewCheckinScreen(
         onCategoryChange = viewModel::onCategoryChange,
         onRatingChange = viewModel::onRatingChange,
         onNoteChange = viewModel::onNoteChange,
+        onVenueSelected = viewModel::onVenueSelected,
         onSave = viewModel::save,
         onRetryLoad = viewModel::retryLoad,
         modifier = modifier
@@ -116,7 +118,8 @@ fun NewCheckinContent(
     onNoteChange: (String) -> Unit,
     onSave: () -> Unit,
     onRetryLoad: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onVenueSelected: (Venue) -> Unit = {}
 ) {
     val titleRes = if (uiState.isEditing) R.string.title_edit_checkin else R.string.title_new_checkin
 
@@ -165,6 +168,7 @@ fun NewCheckinContent(
                 onCategoryChange = onCategoryChange,
                 onRatingChange = onRatingChange,
                 onNoteChange = onNoteChange,
+                onVenueSelected = onVenueSelected,
                 onSave = onSave,
                 modifier = Modifier
                     .padding(innerPadding)
@@ -183,6 +187,7 @@ private fun CheckinForm(
     onCategoryChange: (Category) -> Unit,
     onRatingChange: (Int) -> Unit,
     onNoteChange: (String) -> Unit,
+    onVenueSelected: (Venue) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -194,6 +199,10 @@ private fun CheckinForm(
             .padding(Spacing.ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(Spacing.SectionGap)
     ) {
+        // Venue search (New only; an existing check-in keeps its venue).
+        // Picking a result fills Venue and Address below; the rest of #47 builds on that.
+        if (!uiState.isEditing) VenueSearchSection(onVenueSelected = onVenueSelected)
+
         // Venue (required). In M3 it is filled from the venue search (#47).
         OutlinedTextField(
             value = uiState.venueName,
