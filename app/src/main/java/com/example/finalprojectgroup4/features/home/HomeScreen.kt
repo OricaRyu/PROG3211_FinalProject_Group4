@@ -2,6 +2,7 @@ package com.example.finalprojectgroup4.features.home
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.ui.components.CheckinCard
+import com.example.finalprojectgroup4.ui.components.GeoapifyAttribution
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.SyncStatusChip
 import com.example.finalprojectgroup4.ui.components.colors
@@ -166,8 +168,8 @@ fun HomeContent(
 
             if (uiState.isLoadingVenues) {
                 item { EmptyMessage(text = stringResource(R.string.home_loading_nearby)) }
-            } else if (uiState.venuesError) {
-                item { VenuesError(onRetry = onRetryVenues) }
+            } else if (uiState.venuesErrorMessage != null) {
+                item { VenuesError(message = uiState.venuesErrorMessage, onRetry = onRetryVenues) }
             } else if (uiState.nearbyVenues.isEmpty()) {
                 item { EmptyMessage(text = stringResource(R.string.home_no_nearby)) }
             }
@@ -175,13 +177,8 @@ fun HomeContent(
                 NearbyVenueCard(venue = venue, onCheckIn = { onVenueCheckIn(venue.id) })
             }
 
-            // Geoapify's terms require this attribution wherever its data is shown
-            item {
-                Text(
-                    text = stringResource(R.string.home_powered_by_geoapify),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (uiState.nearbyVenues.isNotEmpty()) {
+                item { GeoapifyAttribution() }
             }
 
             // --- Latest check-ins ---
@@ -222,14 +219,14 @@ private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
 
 /** Shown when the venue request failed, with a way to try again. */
 @Composable
-private fun VenuesError(onRetry: () -> Unit) {
+private fun VenuesError(@StringRes message: Int, onRetry: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = stringResource(R.string.home_venues_error),
+            text = stringResource(message),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.weight(1f)

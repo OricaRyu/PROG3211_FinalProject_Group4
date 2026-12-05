@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Venue
+import com.example.finalprojectgroup4.ui.components.GeoapifyAttribution
 import com.example.finalprojectgroup4.ui.theme.Spacing
 
 /**
@@ -78,9 +79,9 @@ fun VenueSearchContent(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            VenueSearchResult.Failed -> {
+            is VenueSearchResult.Failed -> {
                 Text(
-                    stringResource(R.string.search_venues_error),
+                    stringResource(result.message),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -96,6 +97,7 @@ fun VenueSearchContent(
                         if (index > 0) HorizontalDivider()
                         VenueRow(venue, onClick = { onVenueSelected(venue) })
                     }
+                    GeoapifyAttribution()
                 }
         }
     }

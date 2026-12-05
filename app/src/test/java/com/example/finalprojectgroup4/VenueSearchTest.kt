@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.net.UnknownHostException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VenueSearchTest {
@@ -93,10 +94,25 @@ class VenueSearchTest {
         runCurrent()
         typed.emit("bad")
         advanceTimeBy(500)
-        assertEquals(VenueSearchResult.Failed, results.last())
+        assertEquals(VenueSearchResult.Failed(R.string.error_venues_api), results.last())
         typed.emit("good")
         advanceTimeBy(500)
         assertEquals(VenueSearchResult.Found(listOf(venue("good"))), results.last())
+        job.cancel()
+    }
+
+    @Test
+    fun networkOffGivesNoNetworkMessage() = runTest {
+        val typed = MutableSharedFlow<String>()
+        val results = mutableListOf<VenueSearchResult>()
+        val job = launch {
+            typed.toVenueSearchResults(400, 3) { throw UnknownHostException("api.geoapify.com") }
+                .collect { results += it }
+        }
+        runCurrent()
+        typed.emit("pizza")
+        advanceTimeBy(500)
+        assertEquals(VenueSearchResult.Failed(R.string.error_venues_no_network), results.last())
         job.cancel()
     }
 

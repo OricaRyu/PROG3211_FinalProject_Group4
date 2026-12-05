@@ -1,9 +1,12 @@
 package com.example.finalprojectgroup4.features.home
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.finalprojectgroup4.BuildConfig
 import com.example.finalprojectgroup4.data.location.LocationProvider
+import com.example.finalprojectgroup4.data.remote.venueErrorMessage
 import com.example.finalprojectgroup4.data.repository.CheckinRepository
 import com.example.finalprojectgroup4.data.repository.VenueRepository
 import kotlinx.coroutines.CancellationException
@@ -36,7 +39,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     // Starts true so "No venues found" doesn't flash before the first load (or during the permission dialog)
     private val isLoadingVenues = MutableStateFlow(true)
-    private val venuesError = MutableStateFlow(false)
+    private val venuesErrorMessage = MutableStateFlow<Int?>(null)
 
     private var loadJob: Job? = null
 
@@ -78,7 +81,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         loadingWithPermission = hasPermission
         loadJob = viewModelScope.launch {
             isLoadingVenues.value = true
-            venuesError.value = false
+            venuesErrorMessage.value = null
             try {
                 val result = locationProvider.currentOrFallback()
                 val point = result.point
@@ -91,9 +94,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // TODO (#39): different messages for no network / no results / API errors
+                if (BuildConfig.DEBUG) Log.e(TAG, "Loading nearby venues failed", e)
                 nearbyVenues.value = emptyList()
-                venuesError.value = true
+                venuesErrorMessage.value = venueErrorMessage(e)
             }
             isLoadingVenues.value = false
         }
@@ -106,7 +109,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     val uiState: StateFlow<HomeUiState> =
         // The repository already sorts newest first and leaves out deleted check-ins
-        combine(repository.checkins, nearbyVenues, isLoadingVenues, venuesError) { checkins, venues, loadingVenues, error ->
+        combine(repository.checkins, nearbyVenues, isLoadingVenues, venuesErrorMessage) { checkins, venues, loadingVenues, error ->
             HomeUiState(
                 nearbyVenues = venues,
                 recentCheckins = checkins.take(RECENT_LIMIT).map { checkin ->
@@ -124,7 +127,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 isSynced = checkins.all { it.synced },
                 isLoadingCheckins = false,
                 isLoadingVenues = loadingVenues,
-                venuesError = error
+                venuesErrorMessage = error
             )
         }.stateIn(
             scope = viewModelScope,
@@ -140,5 +143,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private companion object {
         /** How many check-ins Home shows; the Check-ins tab has the full list. */
         const val RECENT_LIMIT = 3
+        const val TAG = "HomeViewModel"
     }
 }

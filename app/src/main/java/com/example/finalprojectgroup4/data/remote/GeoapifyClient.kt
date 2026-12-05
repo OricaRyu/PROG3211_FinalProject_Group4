@@ -5,6 +5,7 @@ import com.example.finalprojectgroup4.data.model.Venue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -68,9 +69,15 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
             connection.readTimeout = 10_000
             val code = connection.responseCode
             if (code != HttpURLConnection.HTTP_OK) {
-                val reason = connection.errorStream?.bufferedReader()?.use { it.readText() }
+                // keep the HTTP error even if the body can't be read
+                val reason = try {
+                    connection.errorStream?.bufferedReader()?.use { it.readText() }
+                } catch (e: IOException) {
+                    null
+                }
                 error("HTTP $code ${reason.orEmpty().take(120)}")
             }
+            // not handled: a Wi-Fi sign-in page returns HTML with 200, which fails as bad JSON
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
