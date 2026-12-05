@@ -27,7 +27,7 @@ class GeoapifyClientParseTest {
         assertEquals(43.65, venue.latitude, 0.0)
         assertEquals(-79.38, venue.longitude, 0.0)
         assertEquals("1 Main St, Toronto", venue.address)
-        assertEquals("catering.restaurant", venue.category)
+        assertEquals("catering.restaurant,catering", venue.category) // all categories, in order
     }
 
     @Test
@@ -93,6 +93,14 @@ class GeoapifyClientParseTest {
         // address_line2: the address without the venue name (formatted would repeat "Starbucks")
         assertEquals("100 Queen St W, Toronto, ON, Canada", venue.address)
         assertEquals("", venue.category)
+    }
+
+    @Test
+    fun autocompleteCategoryIsKept() {
+        val json = collection(
+            feature("""{"place_id":"a1","name":"Maple Bistro","lat":1.0,"lon":2.0,"category":"catering.restaurant"}""")
+        )
+        assertEquals("catering.restaurant", client.parseVenues(json, preferAddressLine2 = true).single().category)
     }
 
     @Test

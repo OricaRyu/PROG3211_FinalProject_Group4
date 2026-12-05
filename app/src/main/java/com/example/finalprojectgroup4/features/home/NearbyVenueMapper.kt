@@ -17,12 +17,11 @@ fun Venue.toNearbyItem(fromLatitude: Double, fromLongitude: Double) = NearbyVenu
     distanceMeters = distanceMeters(fromLatitude, fromLongitude, latitude, longitude)
 )
 
-/** Geoapify categories look like "catering.restaurant" or "entertainment.culture". */
-internal fun geoapifyCategory(raw: String): Category = when {
-    raw.startsWith("catering") -> Category.RESTAURANT
-    raw.startsWith("entertainment") || raw.startsWith("activity") -> Category.EVENT
-    else -> Category.OTHER
-}
+/**
+ * Geoapify categories look like "catering.restaurant" or "entertainment.culture".
+ * Uses the shared mapping (#48), so Home and the New check-in form always agree.
+ */
+internal fun geoapifyCategory(raw: String): Category = Category.suggestedFor(raw)
 
 /** Straight-line distance in metres (haversine formula). */
 internal fun distanceMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Int {

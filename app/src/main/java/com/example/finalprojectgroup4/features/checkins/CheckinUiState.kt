@@ -15,6 +15,8 @@ import com.example.finalprojectgroup4.validation.ValidationResult
  *   deleted before or while the form was open)
  * @property isSaving true while the save runs; the Save button is disabled meanwhile
  * @property saveFailed true when the database hit an error while saving; the form stays open to retry
+ * @property categoryChosenByUser true once the user taps a category chip (or on Edit), so
+ *  picking a venue afterward doesn't replace their choice with the suggested one (#48)
  * @property rating 0 means no star picked yet
  * @property pickedVenue the venue the form is linked to: picked from search on New, or the saved
  *   check-in's venue on Edit. null when the venue was typed by hand.
@@ -37,6 +39,7 @@ data class CheckinUiState(
     val venueName: String = "",
     val address: String = "",
     val category: Category = Category.RESTAURANT,
+    val categoryChosenByUser: Boolean = false,
     val rating: Int = 0,
     val note: String = "",
 
@@ -66,6 +69,7 @@ fun CheckinUiState.withVenue(venue: Venue): CheckinUiState =
         copy(
             venueName = venue.name,
             address = venue.address.ifBlank { address },
+            category = if (categoryChosenByUser) category else Category.suggestedFor(venue.category),
             pickedVenue = venue,
             venueId = venue.placeId,
             latitude = venue.latitude,
@@ -93,3 +97,12 @@ fun CheckinUiState.withVenueName(value: String): CheckinUiState {
         longitude = linked?.longitude ?: 0.0
     )
 }
+
+
+/**
+ * The user tapped a category chip. Their choice is kept even if a venue is picked afterward (#48).
+ *
+ * Kind: extension function. Owner: Track B (Ana).
+ */
+fun CheckinUiState.withCategory(value: Category): CheckinUiState =
+    copy(category = value, categoryChosenByUser = true)

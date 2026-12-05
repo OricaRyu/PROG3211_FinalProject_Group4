@@ -5,6 +5,8 @@ import com.example.finalprojectgroup4.features.checkins.CheckinUiState
 import com.example.finalprojectgroup4.features.checkins.withVenue
 import com.example.finalprojectgroup4.features.checkins.withVenueName
 import com.example.finalprojectgroup4.validation.ValidationResult
+import com.example.finalprojectgroup4.data.model.Category
+import com.example.finalprojectgroup4.features.checkins.withCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -117,5 +119,38 @@ class CheckinFormVenueTest {
         val editing = CheckinUiState(isEditing = true, venueName = "Maple Bistro", pickedVenue = mapleBistro)
         val form = editing.withVenueName("").withVenueName("Maple Bistro")
         assertLinkedTo(mapleBistro, form)
+    }
+
+    // ---------- Suggested category (#48) ----------
+
+    @Test
+    fun pickingRestaurantSuggestsRestaurant() {
+        val form = CheckinUiState(category = Category.OTHER).withVenue(mapleBistro)
+        assertEquals(Category.RESTAURANT, form.category)
+    }
+
+    @Test
+    fun pickingEventsVenueSuggestsEvent() {
+        val hall = mapleBistro.copy(placeId = "place-789", name = "Concert Hall", category = "activity,activity.events_venue")
+        assertEquals(Category.EVENT, CheckinUiState().withVenue(hall).category)
+    }
+
+    @Test
+    fun pickingOtherPlaceSuggestsOther() {
+        val shop = mapleBistro.copy(name = "Corner Store", category = "commercial.supermarket")
+        assertEquals(Category.OTHER, CheckinUiState().withVenue(shop).category)
+    }
+
+    @Test
+    fun userCanChangeTheSuggestedCategory() {
+        val form = CheckinUiState().withVenue(mapleBistro).withCategory(Category.EVENT)
+        assertEquals(Category.EVENT, form.category)
+    }
+
+    @Test
+    fun categoryChosenBeforePickingIsKept() {
+        // The user tapped Event first; picking a restaurant afterwards must not undo their choice
+        val form = CheckinUiState().withCategory(Category.EVENT).withVenue(mapleBistro)
+        assertEquals(Category.EVENT, form.category)
     }
 }
