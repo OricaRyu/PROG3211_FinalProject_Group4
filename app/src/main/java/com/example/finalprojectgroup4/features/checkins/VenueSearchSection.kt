@@ -79,9 +79,9 @@ fun VenueSearchContent(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            VenueSearchResult.Failed -> {
+            is VenueSearchResult.Failed -> {
                 Text(
-                    stringResource(R.string.search_venues_error),
+                    stringResource(result.message),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )

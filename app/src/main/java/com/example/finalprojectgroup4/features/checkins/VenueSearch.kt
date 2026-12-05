@@ -1,6 +1,10 @@
 package com.example.finalprojectgroup4.features.checkins
 
+import android.util.Log
+import androidx.annotation.StringRes
+import com.example.finalprojectgroup4.BuildConfig
 import com.example.finalprojectgroup4.data.model.Venue
+import com.example.finalprojectgroup4.data.remote.venueErrorMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -20,8 +24,8 @@ sealed interface VenueSearchResult {
     // Matches; an empty list means no venues found
     data class Found(val venues: List<Venue>) : VenueSearchResult
 
-    // The search failed
-    data object Failed : VenueSearchResult
+    // The search failed, with the message to show
+    data class Failed(@StringRes val message: Int) : VenueSearchResult
 }
 
 // Pause after the last keystroke before searching
@@ -29,6 +33,9 @@ internal const val SEARCH_DEBOUNCE_MS = 400L
 
 // Shortest text that is searched
 internal const val SEARCH_MIN_LENGTH = 3
+
+// Logcat tag for failed searches
+private const val SEARCH_TAG = "VenueSearch"
 
 // Turns typed text into search results, one search after typing stops.
 // A new text cancels the running search; a failed search gives Failed.
@@ -53,6 +60,7 @@ internal fun Flow<String>.toVenueSearchResults(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                emit(VenueSearchResult.Failed)
+                if (BuildConfig.DEBUG) Log.e(SEARCH_TAG, "Venue search failed", e)
+                emit(VenueSearchResult.Failed(venueErrorMessage(e)))
             }
         }
