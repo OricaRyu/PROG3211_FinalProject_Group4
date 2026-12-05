@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Venue
+import com.example.finalprojectgroup4.ui.components.GeoapifyAttribution
 import com.example.finalprojectgroup4.ui.theme.Spacing
 
 /**
@@ -96,6 +97,7 @@ fun VenueSearchContent(
                         if (index > 0) HorizontalDivider()
                         VenueRow(venue, onClick = { onVenueSelected(venue) })
                     }
+                    GeoapifyAttribution()
                 }
         }
     }
