@@ -1,5 +1,6 @@
 package com.example.finalprojectgroup4.features.home
 
+import androidx.annotation.StringRes
 import com.example.finalprojectgroup4.data.model.Category
 
 /**
@@ -15,8 +16,8 @@ data class HomeUiState(
     val isLoadingCheckins: Boolean = false,
     /** True while nearby venues are being fetched. */
     val isLoadingVenues: Boolean = false,
-    /** True when the last venue request failed (shown with a Retry button, not as "no venues"). */
-    val venuesError: Boolean = false
+    /** Message for the last failed venue request (shown with Retry), or null when it worked. */
+    @StringRes val venuesErrorMessage: Int? = null
 )
 
 /**
