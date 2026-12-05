@@ -259,7 +259,7 @@ Goal: everything that works **without** the network is finished and demoable.
 **Track D: Geoapify and map**
 - [ ] Nearby venues on Home from the user's location (location permission with a fallback location if denied)
 - [ ] Venue search in New check-in with debounce (search after the user stops typing)
-- [ ] Cache results in SQLite (`venue_cache`) to reduce calls
+- ~~Cache results in SQLite (`venue_cache`) to reduce calls~~ cut, moved to M4 (#36)
 - [ ] Map screen: pins for the user's check-ins (filled) and nearby venues (outline), category filter chips, preview card on pin tap, Details button
 - [ ] Show "Powered by Geoapify" where the data appears
 - [ ] Error and empty states: no network, no results, API error
@@ -299,6 +299,9 @@ Goal: everything that works **without** the network is finished and demoable.
 - [ ] Run on the emulator **and** a physical device
 - [ ] Rotate the screen, deny permissions, turn off the network: no crashes
 
+**Only if time allows**
+- [ ] Cache venue results in SQLite (`venue_cache`), cut from M3 (#36)
+
 **GitHub**
 - [ ] All approved PRs merged into `main`
 - [ ] Issues closed or updated
@@ -323,7 +326,7 @@ Goal: everything that works **without** the network is finished and demoable.
 | One member does not contribute | Individual tracks, PRs and summaries make this visible early; report it early as the brief requires |
 | Merge conflicts in shared files (navigation, strings) | Small PRs, merge often, one person owns `AppNavigation.kt` |
 | API key leaks | Keys only in `local.properties`; private repo; never paste keys in Issues or chat |
-| Free API limit exceeded | Cache venue results, debounce search, limit result counts |
+| Free API limit exceeded | Debounce search, limit result counts; cache venue results if time allows (#36) |
 | Library not allowed or not taught | Ask early (section 4); keep a fallback for each choice |
 | Late final submission scores 0 | Feature freeze Dec 8; upload the package a day early |
 

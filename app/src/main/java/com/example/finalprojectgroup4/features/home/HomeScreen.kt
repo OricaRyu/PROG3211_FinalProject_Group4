@@ -45,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.ui.components.CheckinCard
+import com.example.finalprojectgroup4.ui.components.GeoapifyAttribution
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.SyncStatusChip
 import com.example.finalprojectgroup4.ui.components.colors
@@ -175,13 +176,8 @@ fun HomeContent(
                 NearbyVenueCard(venue = venue, onCheckIn = { onVenueCheckIn(venue.id) })
             }
 
-            // Geoapify's terms require this attribution wherever its data is shown
-            item {
-                Text(
-                    text = stringResource(R.string.home_powered_by_geoapify),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (uiState.nearbyVenues.isNotEmpty()) {
+                item { GeoapifyAttribution() }
             }
 
             // --- Latest check-ins ---

@@ -61,7 +61,6 @@ Assignees by track: A = Sébastien Violette, B = Ana Cericatto, C = Vraj Joshi, 
 | #33 | Add location permission with fallback | Request location permission and use a fixed fallback location if denied. | - [ ] Permission dialog shown<br>- [ ] Denying still lets the app work | track-d, api | High | #31 | Daniel Peleg | M3 |
 | #34 | Show nearby venues on Home | Load venues from Geoapify using the user's location. | - [ ] Real venues displayed<br>- [ ] Replaces sample data | track-d, api, ui | High | #14, #30, #33 | Daniel Peleg | M3 |
 | #35 | Add venue search with debounce | Search box in New check-in using Geoapify autocomplete, searching after typing stops. | - [ ] Results appear after a pause in typing<br>- [ ] No request per keystroke | track-d, api | High | #23, #30 | Daniel Peleg | M3 |
-| #36 | Cache venues in SQLite | `venue_cache` table to reduce API calls. | - [ ] Repeat searches use the cache<br>- [ ] Cache has a timestamp | track-d, data | Low | #20, #30 | Daniel Peleg | M3 |
 | #37 | Show check-ins and venues on the Map | Filled pins for check-ins, outline pins for nearby venues, category chips, preview card with Details button. | - [ ] Both pin types shown<br>- [ ] Chips filter pins<br>- [ ] Tap shows preview card<br>- [ ] Details opens the detail screen | track-d, ui | High | #31, #34 | Daniel Peleg | M3 |
 | #38 | Add Geoapify attribution | Show "Powered by Geoapify" where API data appears. | - [ ] Visible on Home, search and Map | track-d, ui | Medium | #34 | Daniel Peleg | M3 |
 | #39 | Add error and empty states for the API | Handle no network, no results and API errors. | - [ ] Each case shows a message<br>- [ ] No crash with network off | track-d, ui | Medium | #34, #35 | Daniel Peleg | M3 |
@@ -83,6 +82,7 @@ Assignees by track: A = Sébastien Violette, B = Ana Cericatto, C = Vraj Joshi, 
 
 | ID | Title | Description | Acceptance Criteria | Labels | Priority | Dependencies | Assignee | Milestone |
 |---|---|---|---|---|---|---|---|---|
+| #36 | Cache venues in SQLite (cut from M3, only if time allows) | `venue_cache` table to reduce API calls. | - [ ] Repeat searches use the cache<br>- [ ] Cache has a timestamp | track-d, data | Low | #20, #30 | Daniel Peleg | M4 |
 | #51 | Check light and dark theme on every screen | Review all screens in both themes. | - [ ] No unreadable text or contrast issues | track-a, ui | High | #49 | Sébastien Violette | M4 |
 | #52 | Final audit for hardcoded text | Search composables for string literals. | - [ ] None remain | ui | Medium | #32 | Group | M4 |
 | #53 | Clean up code | Remove debug logs, unused files and dead code. | - [ ] No `Log.d` or unused imports left | docs | Medium | #49 | Group | M4 |
