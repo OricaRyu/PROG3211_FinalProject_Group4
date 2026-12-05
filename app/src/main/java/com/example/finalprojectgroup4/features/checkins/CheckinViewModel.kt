@@ -25,7 +25,8 @@ import kotlinx.coroutines.withContext
  *
  * New or Edit comes from the route: "edit/{id}" puts the id in the SavedStateHandle,
  * "new" has none. On Edit, the check-in is loaded once and its fields fill the form.
- *
+ * On New check-in, picking a venue from the search fills the venue name, address,
+ * place id and position, so the check-in can be shown on the map.
  * It is an AndroidViewModel because CheckinRepository needs the app's Context to open the database.
  *
  * Kind: class extending AndroidViewModel. Owner: Track B (Ana).
@@ -92,7 +93,10 @@ class CheckinViewModel(
                         address = checkin.address.orEmpty(),
                         category = checkin.category,
                         rating = checkin.rating,
-                        note = checkin.note.orEmpty()
+                        note = checkin.note.orEmpty(),
+                        venueId = checkin.venueId,
+                        latitude = checkin.latitude,
+                        longitude = checkin.longitude
                     )
                 }
             }
@@ -112,7 +116,7 @@ class CheckinViewModel(
     // so it doesn't look like the new input is the problem, then saves the draft.
 
     fun onVenueNameChange(value: String) =
-        change { it.copy(venueName = value, venueError = null) }
+        change { it.withVenueName(value) }
 
     fun onAddressChange(value: String) =
         change { it.copy(address = value) }
@@ -127,13 +131,7 @@ class CheckinViewModel(
         change { it.copy(note = value, noteError = Validators.validateNote(value).errorOrNull()) }
 
     fun onVenueSelected(venue: Venue) =
-        change {
-            it.copy(
-                venueName = venue.name,
-                address = venue.address.ifBlank { it.address },
-                venueError = Validators.validateVenue(venue.name).errorOrNull()
-            )
-        }
+        change { it.withVenue(venue) }
 
     // Applies a field change, clears saveFailed, and keeps the draft in the SavedStateHandle
     private fun change(edit: (CheckinUiState) -> CheckinUiState) {
@@ -190,7 +188,10 @@ class CheckinViewModel(
                 category = form.category,
                 rating = form.rating,
                 note = note,
-                address = address
+                venueId = form.venueId,
+                address = address,
+                latitude = form.latitude,
+                longitude = form.longitude
             )
             return SaveResult.SAVED
         }
@@ -202,7 +203,10 @@ class CheckinViewModel(
                 address = address,
                 category = form.category,
                 rating = form.rating,
-                note = note
+                note = note,
+                venueId = form.venueId,
+                latitude = form.latitude,
+                longitude = form.longitude
             )
         )
         return if (changed) SaveResult.SAVED else SaveResult.GONE
@@ -217,6 +221,9 @@ class CheckinViewModel(
         savedStateHandle[KEY_CATEGORY] = state.category.name
         savedStateHandle[KEY_RATING] = state.rating
         savedStateHandle[KEY_NOTE] = state.note
+        savedStateHandle[KEY_VENUE_ID] = state.venueId
+        savedStateHandle[KEY_LATITUDE] = state.latitude
+        savedStateHandle[KEY_LONGITUDE] = state.longitude
     }
 
     /** Puts a saved draft's fields into [base], or returns [base] unchanged when there is none. */
@@ -229,7 +236,10 @@ class CheckinViewModel(
             category = Category.fromStored(savedStateHandle[KEY_CATEGORY]),
             rating = savedStateHandle[KEY_RATING] ?: 0,
             note = note,
-            noteError = Validators.validateNote(note).errorOrNull()
+            noteError = Validators.validateNote(note).errorOrNull(),
+            venueId = savedStateHandle[KEY_VENUE_ID],
+            latitude = savedStateHandle[KEY_LATITUDE] ?: 0.0,
+            longitude = savedStateHandle[KEY_LONGITUDE] ?: 0.0
         )
     }
 
@@ -244,5 +254,8 @@ class CheckinViewModel(
         const val KEY_CATEGORY = "draftCategory"
         const val KEY_RATING = "draftRating"
         const val KEY_NOTE = "draftNote"
+        const val KEY_VENUE_ID = "draftVenueId"
+        const val KEY_LATITUDE = "draftLatitude"
+        const val KEY_LONGITUDE = "draftLongitude"
     }
 }
