@@ -33,7 +33,7 @@
     <!-- Home -->
     <string name="home_nearby_now">Nearby now</string>
     <string name="home_latest_checkins">Latest check-ins</string>
-    <string name="home_powered_by_geoapify">Powered by Geoapify</string>
+    <string name="geoapify_attribution">Powered by Geoapify · © OpenStreetMap contributors</string>
     <string name="home_loading_nearby">Finding venues near you…</string>
     <string name="home_venues_error">Couldn\'t load nearby venues. Check your connection and try again.</string>
     <string name="home_no_nearby">No venues found nearby.</string>
