@@ -94,6 +94,7 @@ class CheckinViewModel(
                         category = checkin.category,
                         rating = checkin.rating,
                         note = checkin.note.orEmpty(),
+                        pickedVenue = checkin.toPickedVenue(),
                         venueId = checkin.venueId,
                         latitude = checkin.latitude,
                         longitude = checkin.longitude
@@ -160,7 +161,7 @@ class CheckinViewModel(
 
         _uiState.update { it.copy(isSaving = true, saveFailed = false) }
         viewModelScope.launch {
-            // NonCancellable: closing the screen can't cut the write off halfway.
+            // NonCancellable: closing the screen can't cut the write-off halfway.
             // A database error is logged and counts as "not saved" instead of crashing.
             val result = runCatching { withContext(NonCancellable) { write(form) } }
                 .onFailure { e -> Log.e(TAG, "Saving check-in failed", e) }
@@ -221,25 +222,57 @@ class CheckinViewModel(
         savedStateHandle[KEY_CATEGORY] = state.category.name
         savedStateHandle[KEY_RATING] = state.rating
         savedStateHandle[KEY_NOTE] = state.note
-        savedStateHandle[KEY_VENUE_ID] = state.venueId
-        savedStateHandle[KEY_LATITUDE] = state.latitude
-        savedStateHandle[KEY_LONGITUDE] = state.longitude
+        val picked = state.pickedVenue
+        savedStateHandle[KEY_PICKED_ID] = picked?.placeId
+        savedStateHandle[KEY_PICKED_NAME] = picked?.name
+        savedStateHandle[KEY_PICKED_ADDRESS] = picked?.address
+        savedStateHandle[KEY_PICKED_LATITUDE] = picked?.latitude
+        savedStateHandle[KEY_PICKED_LONGITUDE] = picked?.longitude
+        savedStateHandle[KEY_PICKED_CATEGORY] = picked?.category
     }
 
     /** Puts a saved draft's fields into [base], or returns [base] unchanged when there is none. */
     private fun restoreDraft(base: CheckinUiState): CheckinUiState {
         if (!hasDraft) return base
         val note: String = savedStateHandle[KEY_NOTE] ?: ""
+        val venueName: String = savedStateHandle[KEY_VENUE] ?: ""
         return base.copy(
-            venueName = savedStateHandle[KEY_VENUE] ?: "",
+            pickedVenue = restorePickedVenue(),
             address = savedStateHandle[KEY_ADDRESS] ?: "",
             category = Category.fromStored(savedStateHandle[KEY_CATEGORY]),
             rating = savedStateHandle[KEY_RATING] ?: 0,
             note = note,
-            noteError = Validators.validateNote(note).errorOrNull(),
-            venueId = savedStateHandle[KEY_VENUE_ID],
-            latitude = savedStateHandle[KEY_LATITUDE] ?: 0.0,
-            longitude = savedStateHandle[KEY_LONGITUDE] ?: 0.0
+            noteError = Validators.validateNote(note).errorOrNull()
+        ).withVenueName(venueName) // sets the name and links it to the picked venue if they match
+    }
+
+    /** The picked venue saved in the draft, or null if there was none. */
+    private fun restorePickedVenue(): Venue? {
+        val id: String = savedStateHandle[KEY_PICKED_ID] ?: return null
+        return Venue(
+            placeId = id,
+            name = savedStateHandle[KEY_PICKED_NAME] ?: "",
+            address = savedStateHandle[KEY_PICKED_ADDRESS] ?: "",
+            latitude = savedStateHandle[KEY_PICKED_LATITUDE] ?: 0.0,
+            longitude = savedStateHandle[KEY_PICKED_LONGITUDE] ?: 0.0,
+            category = savedStateHandle[KEY_PICKED_CATEGORY] ?: ""
+        )
+    }
+
+    /**
+     * On Edit, the saved check-in's venue becomes the picked venue, so clearing the Venue field
+     * and typing the same name again links it back instead of losing its position.
+     * null when the check-in's venue was typed by hand.
+     */
+    private fun Checkin.toPickedVenue(): Venue? {
+        val id = venueId ?: return null
+        return Venue(
+            placeId = id,
+            name = venueName,
+            address = address.orEmpty(),
+            latitude = latitude,
+            longitude = longitude,
+            category = "" // not stored with the check-in, and only needed when picking from search
         )
     }
 
@@ -254,8 +287,11 @@ class CheckinViewModel(
         const val KEY_CATEGORY = "draftCategory"
         const val KEY_RATING = "draftRating"
         const val KEY_NOTE = "draftNote"
-        const val KEY_VENUE_ID = "draftVenueId"
-        const val KEY_LATITUDE = "draftLatitude"
-        const val KEY_LONGITUDE = "draftLongitude"
+        const val KEY_PICKED_ID = "draftPickedId"
+        const val KEY_PICKED_NAME = "draftPickedName"
+        const val KEY_PICKED_ADDRESS = "draftPickedAddress"
+        const val KEY_PICKED_LATITUDE = "draftPickedLatitude"
+        const val KEY_PICKED_LONGITUDE = "draftPickedLongitude"
+        const val KEY_PICKED_CATEGORY = "draftPickedCategory"
     }
 }
