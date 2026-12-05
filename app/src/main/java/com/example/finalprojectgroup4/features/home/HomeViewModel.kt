@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.finalprojectgroup4.BuildConfig
 import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.data.remote.venueErrorMessage
 import com.example.finalprojectgroup4.data.repository.CheckinRepository
@@ -93,7 +94,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Loading nearby venues failed", e)
+                if (BuildConfig.DEBUG) Log.e(TAG, "Loading nearby venues failed", e)
                 nearbyVenues.value = emptyList()
                 venuesErrorMessage.value = venueErrorMessage(e)
             }

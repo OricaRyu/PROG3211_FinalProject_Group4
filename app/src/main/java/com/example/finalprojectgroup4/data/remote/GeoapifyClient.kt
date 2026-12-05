@@ -77,6 +77,7 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 }
                 error("HTTP $code ${reason.orEmpty().take(120)}")
             }
+            // not handled: a Wi-Fi sign-in page returns HTML with 200, which fails as bad JSON
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()

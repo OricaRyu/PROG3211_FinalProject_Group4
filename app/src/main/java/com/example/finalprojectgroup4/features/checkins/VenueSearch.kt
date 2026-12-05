@@ -2,6 +2,7 @@ package com.example.finalprojectgroup4.features.checkins
 
 import android.util.Log
 import androidx.annotation.StringRes
+import com.example.finalprojectgroup4.BuildConfig
 import com.example.finalprojectgroup4.data.model.Venue
 import com.example.finalprojectgroup4.data.remote.venueErrorMessage
 import kotlinx.coroutines.CancellationException
@@ -59,7 +60,7 @@ internal fun Flow<String>.toVenueSearchResults(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(SEARCH_TAG, "Venue search failed", e)
+                if (BuildConfig.DEBUG) Log.e(SEARCH_TAG, "Venue search failed", e)
                 emit(VenueSearchResult.Failed(venueErrorMessage(e)))
             }
         }
