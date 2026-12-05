@@ -200,17 +200,23 @@ private fun CheckinForm(
         verticalArrangement = Arrangement.spacedBy(Spacing.SectionGap)
     ) {
         // Venue search (New only; an existing check-in keeps its venue).
-        // Picking a result fills Venue and Address below; the rest of #47 builds on that.
+        // Picking a result fills Venue and Address below, plus the place id and position.if (!uiState.isEditing) VenueSearchSection(onVenueSelected = onVenueSelected)
+        // Venue (required). Filled by the search above, or typed by hand.
         if (!uiState.isEditing) VenueSearchSection(onVenueSelected = onVenueSelected)
 
-        // Venue (required). In M3 it is filled from the venue search (#47).
         OutlinedTextField(
             value = uiState.venueName,
             onValueChange = onVenueNameChange,
             label = { Text(stringResource(R.string.label_venue)) },
             isError = uiState.venueError != null,
             // Always present (empty when fine), so the fields below don't jump when an error appears
-            supportingText = { uiState.venueError?.let { Text(it.message()) } },
+            supportingText = {
+                val error = uiState.venueError
+                when {
+                    error != null -> Text(error.message())
+                    uiState.venueId != null -> Text(stringResource(R.string.venue_from_search))
+                }
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
@@ -384,7 +390,8 @@ private fun EditCheckinPreview() {
                 address = "123 Queen St, Waterloo",
                 category = Category.RESTAURANT,
                 rating = 4,
-                note = "Great pasta, will come back with the team."
+                note = "Great pasta, will come back with the team.",
+                venueId = "preview-place"
             ),
             onClose = {}, onVenueNameChange = {}, onAddressChange = {}, onCategoryChange = {},
             onRatingChange = {}, onNoteChange = {}, onSave = {}, onRetryLoad = {}
