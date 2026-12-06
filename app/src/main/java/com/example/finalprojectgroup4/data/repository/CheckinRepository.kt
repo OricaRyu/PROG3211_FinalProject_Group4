@@ -5,6 +5,8 @@ import com.example.finalprojectgroup4.data.local.AppDatabase
 import com.example.finalprojectgroup4.data.local.CheckinDao
 import com.example.finalprojectgroup4.data.model.Category
 import com.example.finalprojectgroup4.data.model.Checkin
+import com.example.finalprojectgroup4.data.sync.SyncDecision
+import com.example.finalprojectgroup4.data.sync.SyncRules
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -146,4 +148,35 @@ class CheckinRepository private constructor(
      */
     suspend fun hardDelete(pushed: Checkin): Boolean =
         dao.hardDelete(pushed.id, pushed.userId) > 0
+
+    /** Emits how many of the signed-in user's rows still have to be pushed. */
+    val unsyncedCount: Flow<Int> =
+        _userId.flatMapLatest { uid -> dao.observeUnsyncedCount(uid) }
+
+    /**
+     * Applies a check-in pulled from Firestore for [uid] using the conflict rule (#43): the copy
+     * with the newer updatedAt wins, and a local change that is newer stays and gets pushed.
+     * Returns what happened. Uses [uid] and not the signed-in user, because the pull belongs to
+     * the account it listened for.
+     */
+    suspend fun applyRemote(uid: String, remote: Checkin): SyncDecision {
+        val local = dao.getAnyById(remote.id, uid)
+        val decision = SyncRules.decide(local, remote)
+        when (decision) {
+            SyncDecision.TAKE_REMOTE -> dao.upsert(remote.copy(userId = uid, synced = true, deleted = false))
+            SyncDecision.MARK_SYNCED -> dao.markSynced(remote.id, uid, remote.updatedAt)
+            SyncDecision.KEEP_LOCAL -> Unit
+        }
+        return decision
+    }
+
+    /**
+     * The document [id] no longer exists in Firestore (deleted on another device).
+     * Removes the local row, unless it has a change that was not pushed yet: that change wins
+     * and is pushed again, which brings the check-in back.
+     */
+    suspend fun applyRemoteDelete(uid: String, id: String) {
+        val local = dao.getAnyById(id, uid) ?: return
+        if (local.synced || local.deleted) dao.deleteRow(id, uid)
+    }
 }
