@@ -69,7 +69,8 @@ fun CheckinUiState.withVenue(venue: Venue): CheckinUiState =
         copy(
             venueName = venue.name,
             address = venue.address.ifBlank { address },
-            category = if (categoryChosenByUser) category else Category.suggestedFor(venue.category),
+            category = if (categoryChosenByUser || venue.category.isBlank()) category
+            else Category.suggestedFor(venue.category),
             pickedVenue = venue,
             venueId = venue.placeId,
             latitude = venue.latitude,

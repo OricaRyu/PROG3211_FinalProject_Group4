@@ -153,4 +153,12 @@ class CheckinFormVenueTest {
         val form = CheckinUiState().withCategory(Category.EVENT).withVenue(mapleBistro)
         assertEquals(Category.EVENT, form.category)
     }
+
+    @Test
+    fun venueWithNoCategoryKeepsTheCurrentCategory() {
+        // Many search results have no category: picking one must not switch the chip to Other
+        val starbucks = mapleBistro.copy(name = "Starbucks", category = "")
+        assertEquals(Category.RESTAURANT, CheckinUiState(category = Category.RESTAURANT).withVenue(starbucks).category)
+        assertEquals(Category.EVENT, CheckinUiState(category = Category.EVENT).withVenue(starbucks).category)
+    }
 }

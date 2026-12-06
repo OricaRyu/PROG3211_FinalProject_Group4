@@ -50,9 +50,16 @@ class CategorySuggestionTest {
     }
 
     @Test
-    fun anyCategoryInTheListCounts() {
-        // Geoapify can list a broader group first, e.g. building
+    fun categoriesThatDontMapAreSkipped() {
+        // Geoapify can list a broader group first, e.g. building: the first one that maps decides
         assertEquals(Category.RESTAURANT, Category.suggestedFor("building,building.catering,catering,catering.restaurant"))
         assertEquals(Category.EVENT, Category.suggestedFor("activity,activity.events_venue"))
+    }
+
+    @Test
+    fun mainCategoryDecidesWhenSeveralMap() {
+        // A theatre with a cafe stays an Event; a restaurant with live music stays a Restaurant
+        assertEquals(Category.EVENT, Category.suggestedFor("entertainment.culture.theatre,catering.cafe"))
+        assertEquals(Category.RESTAURANT, Category.suggestedFor("catering.restaurant,entertainment"))
     }
 }
