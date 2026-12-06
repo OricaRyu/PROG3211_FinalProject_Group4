@@ -48,7 +48,19 @@ interface CheckinDao {
     @Query("SELECT * FROM checkins WHERE user_id = :userId AND synced = 0")
     suspend fun getUnsynced(userId: String): List<Checkin>
 
+    /** How many of this user's rows still wait for a push. Emits again on every change; for Track C. */
+    @Query("SELECT COUNT(*) FROM checkins WHERE user_id = :userId AND synced = 0")
+    fun observeUnsyncedCount(userId: String): Flow<Int>
+
+    /** One row, deleted ones included, so the sync can compare it with the Firestore copy. For Track C. */
+    @Query("SELECT * FROM checkins WHERE id = :id AND user_id = :userId")
+    suspend fun getAnyById(id: String, userId: String): Checkin?
+
     // ---------- Update ----------
+
+    /** Inserts or overwrites a row exactly as given. Only the sync uses it, for copies pulled from Firestore. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(checkin: Checkin)
 
     /**
      * Saves an edit. Only the fields the user can edit change; id, owner and createdAt never do.
@@ -105,4 +117,8 @@ interface CheckinDao {
      */
     @Query("DELETE FROM checkins WHERE id = :id AND user_id = :userId AND deleted = 1")
     suspend fun hardDelete(id: String, userId: String): Int
+
+    /** Removes a row whatever its state. Only the sync uses it, when Firestore says the document is gone. */
+    @Query("DELETE FROM checkins WHERE id = :id AND user_id = :userId")
+    suspend fun deleteRow(id: String, userId: String): Int
 }

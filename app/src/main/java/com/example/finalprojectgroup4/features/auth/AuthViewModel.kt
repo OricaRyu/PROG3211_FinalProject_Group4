@@ -3,6 +3,7 @@ package com.example.finalprojectgroup4.features.auth
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.finalprojectgroup4.data.repository.CheckinRepository
+import com.example.finalprojectgroup4.data.sync.SyncManager
 import com.example.finalprojectgroup4.validation.ValidationResult
 import com.example.finalprojectgroup4.validation.Validators
 import com.google.firebase.auth.FirebaseAuth
@@ -27,6 +28,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     private val auth = FirebaseAuth.getInstance()
     private val checkinRepository = CheckinRepository.getInstance(application)
+    private val syncManager = SyncManager.getInstance(application)
 
     private val _uiState = MutableStateFlow(LoginUiState())
 
@@ -59,6 +61,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private fun applyUser(uid: String?) {
         _signedIn.value = uid != null
         checkinRepository.setUser(uid ?: CheckinRepository.LOCAL_USER_ID)
+        syncManager.setUser(uid) // starts the Firestore sync (#40 to #44), or stops it after logout
     }
 
     /** Typing in the email field. Clears the old errors, which no longer describe the text. */
