@@ -7,10 +7,12 @@ import android.util.Log
 import com.example.finalprojectgroup4.data.remote.FirestoreSource
 import com.example.finalprojectgroup4.data.remote.RemoteChange
 import com.example.finalprojectgroup4.data.repository.CheckinRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -85,6 +87,7 @@ class SyncManager private constructor(
             try {
                 source.listen(uid).collect { changes -> applyChanges(uid, changes) }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e // the user changed or logged out: stop, don't re-listen
                 Log.w(TAG, "Listening stopped: ${e.message}")
             }
             delay(RETRY_MS)
@@ -131,11 +134,11 @@ class SyncManager private constructor(
                         repository.markSynced(row) // stays unsynced if it was edited meanwhile
                     }
                 }
-            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            } catch (e: TimeoutCancellationException) {
                 Log.w(TAG, "Push timed out for ${row.id}")
                 allSent = false
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
+                if (e is CancellationException) throw e
                 Log.w(TAG, "Push failed for ${row.id}: ${e.message}")
                 allSent = false
             }
