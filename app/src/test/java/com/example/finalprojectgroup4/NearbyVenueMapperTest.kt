@@ -19,6 +19,14 @@ class NearbyVenueMapperTest {
     }
 
     @Test
+    fun onlyEventsVenueActivitiesAreEvents() {
+        // #48 follows the plan's table: activity.events_venue is an Event, other activities are Other
+        assertEquals(Category.EVENT, geoapifyCategory("activity.events_venue"))
+        assertEquals(Category.OTHER, geoapifyCategory("activity.community_center"))
+        assertEquals(Category.OTHER, geoapifyCategory("activity.sport_club"))
+    }
+
+    @Test
     fun samePointIsZeroMeters() {
         assertEquals(0, distanceMeters(43.65, -79.38, 43.65, -79.38))
     }

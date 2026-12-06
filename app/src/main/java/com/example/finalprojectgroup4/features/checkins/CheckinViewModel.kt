@@ -92,6 +92,7 @@ class CheckinViewModel(
                         venueName = checkin.venueName,
                         address = checkin.address.orEmpty(),
                         category = checkin.category,
+                        categoryChosenByUser = true,
                         rating = checkin.rating,
                         note = checkin.note.orEmpty(),
                         pickedVenue = checkin.toPickedVenue(),
@@ -123,7 +124,7 @@ class CheckinViewModel(
         change { it.copy(address = value) }
 
     fun onCategoryChange(value: Category) =
-        change { it.copy(category = value) }
+        change { it.withCategory(value) }
 
     fun onRatingChange(value: Int) =
         change { it.copy(rating = value, ratingError = null) }
@@ -229,6 +230,7 @@ class CheckinViewModel(
         savedStateHandle[KEY_PICKED_LATITUDE] = picked?.latitude
         savedStateHandle[KEY_PICKED_LONGITUDE] = picked?.longitude
         savedStateHandle[KEY_PICKED_CATEGORY] = picked?.category
+        savedStateHandle[KEY_CATEGORY_CHOSEN] = state.categoryChosenByUser
     }
 
     /** Puts a saved draft's fields into [base], or returns [base] unchanged when there is none. */
@@ -240,6 +242,7 @@ class CheckinViewModel(
             pickedVenue = restorePickedVenue(),
             address = savedStateHandle[KEY_ADDRESS] ?: "",
             category = Category.fromStored(savedStateHandle[KEY_CATEGORY]),
+            categoryChosenByUser = savedStateHandle[KEY_CATEGORY_CHOSEN] ?: false,
             rating = savedStateHandle[KEY_RATING] ?: 0,
             note = note,
             noteError = Validators.validateNote(note).errorOrNull()
@@ -293,5 +296,6 @@ class CheckinViewModel(
         const val KEY_PICKED_LATITUDE = "draftPickedLatitude"
         const val KEY_PICKED_LONGITUDE = "draftPickedLongitude"
         const val KEY_PICKED_CATEGORY = "draftPickedCategory"
+        const val KEY_CATEGORY_CHOSEN = "draftCategoryChosen"
     }
 }

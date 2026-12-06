@@ -106,9 +106,14 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 } else {
                     props.stringOrEmpty("formatted")
                 },
+                // Places results have a "categories" list; autocomplete (search) results have one
+                // "category" instead. Keep all of them, comma-separated ("catering,catering.restaurant"),
+                // so Category.suggestedFor can find the relevant one wherever it is (#48)
                 category = props.optJSONArray("categories")?.let { categories ->
-                    if (categories.isNull(0)) "" else categories.optString(0)
-                }.orEmpty()
+                    (0 until categories.length())
+                        .filterNot { categories.isNull(it) }
+                        .joinToString(",") { categories.optString(it) }
+                } ?: props.stringOrEmpty("category")
             )
         }
     }
