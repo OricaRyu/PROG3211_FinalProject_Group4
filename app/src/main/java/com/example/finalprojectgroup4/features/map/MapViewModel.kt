@@ -56,7 +56,13 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val result = locationProvider.currentOrFallback()
                 loadedFromFallback = result.isFallback
-                loadState.update { it.copy(center = result.point, cameraTarget = result.point) }
+                // camera moves only to a new point, so a reload at the same place keeps pan and zoom
+                loadState.update {
+                    it.copy(
+                        center = result.point,
+                        cameraTarget = if (result.point != it.center) result.point else it.cameraTarget
+                    )
+                }
                 venues.value = venuePins(venueRepository.nearby(result.point.latitude, result.point.longitude))
             } catch (e: CancellationException) {
                 throw e
@@ -70,9 +76,10 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Map came back to the foreground: reload if the last load used the fallback but location is now allowed. */
+    /** Map came back to the foreground: reload after a failed load, or if the last load used the fallback but location is now allowed. */
     fun onResume() {
-        if (loadedFromFallback && locationProvider.hasPermission()) loadVenues()
+        val failed = loadState.value.venuesErrorMessage != null
+        if (failed || (loadedFromFallback && locationProvider.hasPermission())) loadVenues()
     }
 
     /** Called once the camera has moved to cameraTarget. */

@@ -76,7 +76,7 @@ fun MapScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Coming back after location was allowed reloads around the real position
+    // Coming back after a failed load, or after location was allowed, reloads venues
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
 
     MapContent(
