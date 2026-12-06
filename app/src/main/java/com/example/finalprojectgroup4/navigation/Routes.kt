@@ -22,7 +22,6 @@ object Routes {
     // Stack destinations opened on top of the tabs
     const val DETAIL = "checkin/{$ARG_ID}"
     const val NEW = "new"
-    const val API_CHECK = "apicheck" // Temporary: connectivity test for Geoapify and Google Maps
     const val EDIT = "edit/{$ARG_ID}"
 
     /** Builds the real Detail route for one check-in, e.g. "checkin/42". */

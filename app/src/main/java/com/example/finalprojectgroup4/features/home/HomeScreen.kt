@@ -2,7 +2,6 @@ package com.example.finalprojectgroup4.features.home
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +47,7 @@ import com.example.finalprojectgroup4.ui.components.CheckinCard
 import com.example.finalprojectgroup4.ui.components.GeoapifyAttribution
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.SyncStatusChip
+import com.example.finalprojectgroup4.ui.components.VenuesError
 import com.example.finalprojectgroup4.ui.components.colors
 import com.example.finalprojectgroup4.ui.components.labelRes
 import com.example.finalprojectgroup4.ui.preview.ThemePreviews
@@ -215,24 +214,6 @@ private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier
     )
-}
-
-/** Shown when the venue request failed, with a way to try again. */
-@Composable
-private fun VenuesError(@StringRes message: Int, onRetry: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = stringResource(message),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.weight(1f)
-        )
-        TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
-    }
 }
 
 /** Shown in place of a section's cards when it has nothing to show. */
