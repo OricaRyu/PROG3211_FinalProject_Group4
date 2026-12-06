@@ -112,7 +112,7 @@ class LocationProvider(context: Context) {
             Manifest.permission.ACCESS_COARSE_LOCATION
         )
 
-        /** Used when location is unavailable: downtown Toronto (same point as the API check screen). */
+        /** Used when location is unavailable: downtown Toronto. */
         val FALLBACK = GeoPoint(43.6532, -79.3832)
 
         private const val PROVIDER_TIMEOUT_MS = 3_000L

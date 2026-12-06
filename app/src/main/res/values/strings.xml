@@ -110,12 +110,10 @@
     <string name="filter_other">Other</string>
     <string name="list_empty_filtered">No check-ins in this category.</string>
     <string name="action_show_all">Show all check-ins</string>
-    <string name="title_api_check">API check</string>
-    <string name="action_open_api_check">Open API check</string>
-    <string name="api_check_geoapify">Geoapify Places</string>
-    <string name="api_check_run">Run check</string>
-    <string name="api_check_running">Checking…</string>
-    <string name="api_check_geoapify_ok">OK: %1$d venues returned</string>
-    <string name="api_check_failed">Failed: %1$s</string>
+
+    <!-- Map -->
     <string name="map_not_loaded">The map couldn\'t load. Check your internet connection.</string>
+    <string name="action_details">Details</string>
+    <string name="map_pin_checkin">Your check-in</string>
+    <string name="map_pin_venue">Nearby venue</string>
 </resources>
