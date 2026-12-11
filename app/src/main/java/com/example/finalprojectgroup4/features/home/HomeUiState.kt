@@ -21,7 +21,22 @@ data class HomeUiState(
     // true when location isn't allowed: Home asks for it instead of showing venues
     val needsLocationPermission: Boolean = false,
     // true when Allow location was tapped and location is still not allowed
-    val locationStillDenied: Boolean = false
+    val locationStillDenied: Boolean = false,
+    // where the venues are measured from; null until known
+    val location: HomeLocation? = null
+)
+
+/**
+ * The location Home's venues are based on, shown at the top of Home.
+ *
+ * @property name street address such as "220 Yonge Street, Toronto", or null if not found
+ * @property isFallback true when it is the fixed fallback point, not the user's real location
+ *
+ * Kind: data class. Owner: Track D (Daniel).
+ */
+data class HomeLocation(
+    val name: String?,
+    val isFallback: Boolean
 )
 
 /**

@@ -61,6 +61,17 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
         parseVenues(getJson(url), preferAddressLine2 = true).take(limit)
     }
 
+    // Street address at the point (Geoapify reverse geocoding), or null if none. Throws like the others.
+    suspend fun addressAt(latitude: Double, longitude: Double): String? = withContext(Dispatchers.IO) {
+        val url = URL(
+            "https://api.geoapify.com/v1/geocode/reverse" +
+                "?lat=$latitude&lon=$longitude" +
+                "&limit=1" +
+                "&apiKey=$apiKey"
+        )
+        parseAddress(getJson(url))
+    }
+
     // GET the URL and return the body; throws on any HTTP status other than 200.
     private fun getJson(url: URL): String {
         val connection = url.openConnection() as HttpURLConnection
@@ -116,6 +127,16 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 } ?: props.stringOrEmpty("category")
             )
         }
+    }
+
+    // "220 Yonge Street, Toronto" from the first result; the full address if those parts are missing
+    internal fun parseAddress(json: String): String? {
+        val props = JSONObject(json).optJSONArray("features")
+            ?.optJSONObject(0)?.optJSONObject("properties") ?: return null
+        val line1 = props.stringOrEmpty("address_line1")
+        val city = props.stringOrEmpty("city")
+        val short = listOf(line1, city).filter { it.isNotBlank() }.distinct().joinToString(", ")
+        return short.ifBlank { props.stringOrEmpty("formatted") }.ifBlank { null }
     }
 
     // On Android, optString returns the text "null" for a JSON null, so check isNull first

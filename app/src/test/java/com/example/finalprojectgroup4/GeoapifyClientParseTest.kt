@@ -123,4 +123,32 @@ class GeoapifyClientParseTest {
         ).single()
         assertEquals("X, 1 Main St, Toronto", venue.address)
     }
+
+    // reverse geocoding (#83)
+
+    @Test
+    fun addressIsStreetAndCity() {
+        val json = collection(
+            feature("""{"address_line1":"220 Yonge Street","city":"Toronto","formatted":"220 Yonge Street, Toronto, ON M5B 2H1, Canada"}""")
+        )
+        assertEquals("220 Yonge Street, Toronto", client.parseAddress(json))
+    }
+
+    @Test
+    fun addressSkipsCityAlreadyInLine1() {
+        val json = collection(feature("""{"address_line1":"Toronto","city":"Toronto"}"""))
+        assertEquals("Toronto", client.parseAddress(json))
+    }
+
+    @Test
+    fun addressFallsBackToFormatted() {
+        val json = collection(feature("""{"address_line1":null,"formatted":"Lake Ontario"}"""))
+        assertEquals("Lake Ontario", client.parseAddress(json))
+    }
+
+    @Test
+    fun addressIsNullWithoutResults() {
+        assertEquals(null, client.parseAddress(collection()))
+        assertEquals(null, client.parseAddress(collection(feature("""{"formatted":""}"""))))
+    }
 }
