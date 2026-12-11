@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
  * Latest check-ins come from CheckinRepository, so they are the signed-in user's real ones
  * and update as soon as one is added, edited or deleted.
  * Nearby venues come from VenueRepository (Geoapify), around the user's location or the fallback point.
+ * Without location permission no venues are loaded and Home asks for permission instead.
  *
  * It is an AndroidViewModel because the repositories and LocationProvider need the app's Context.
  *
@@ -40,14 +41,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     // Starts true so "No venues found" doesn't flash before the first load (or during the permission dialog)
     private val isLoadingVenues = MutableStateFlow(true)
     private val venuesErrorMessage = MutableStateFlow<Int?>(null)
+    private val needsLocationPermission = MutableStateFlow(false)
 
     private var loadJob: Job? = null
 
-    /** Whether the running load started with location permission. */
-    private var loadingWithPermission = false
-
-    /** Null until a load succeeds; then whether that load had location permission. */
-    private var loadedWithPermission: Boolean? = null
+    /** True once venues were loaded around the user's real location. */
+    private var loadedRealLocation = false
 
     /** True once the permission dialog was launched, so a rotation doesn't launch it again. */
     private var permissionRequested = false
@@ -61,24 +60,27 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Loads venues around the user. If location is denied or unavailable, the fixed fallback point
-     * is used, so Home still shows venues.
+     * Loads venues around the user. Without location permission it loads nothing and Home asks
+     * for permission instead. If location is off or there is no fix, the fallback point is used.
      *
      * Safe to call often (permission result, screen resume, Retry button):
-     * - does nothing while a load with the same permission is running
-     * - does nothing after a successful load, unless permission was granted since (for example in
-     *   Settings), in which case it reloads around the real location
-     * - runs again if permission is granted but only the fallback point was available
-     * - runs again after a failure
+     * - without permission: clears the venues and shows the permission message
+     * - does nothing while a load is running, or after a load around the real location
+     * - runs again if only the fallback point was available, or after a failure
      */
     fun loadNearbyVenues() {
-        val hasPermission = locationProvider.hasPermission()
-        if (loadJob?.isActive == true && loadingWithPermission == hasPermission) return
-        val loaded = loadedWithPermission
-        if (loaded != null && (loaded || !hasPermission)) return
+        if (!locationProvider.hasPermission()) {
+            loadJob?.cancel()
+            loadedRealLocation = false
+            nearbyVenues.value = emptyList()
+            venuesErrorMessage.value = null
+            isLoadingVenues.value = false
+            needsLocationPermission.value = true
+            return
+        }
+        needsLocationPermission.value = false
+        if (loadJob?.isActive == true || loadedRealLocation) return
 
-        loadJob?.cancel()
-        loadingWithPermission = hasPermission
         loadJob = viewModelScope.launch {
             isLoadingVenues.value = true
             venuesErrorMessage.value = null
@@ -88,9 +90,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 nearbyVenues.value = venueRepository.nearby(point.latitude, point.longitude)
                     .map { it.toNearbyItem(point.latitude, point.longitude) }
                     .sortedBy { it.distanceMeters }
-                // Permission but only the fallback point (location off, no fix): not a real load,
-                // so the next resume or Retry tries again for the real location.
-                loadedWithPermission = hasPermission && !result.isFallback
+                // fallback point (location off, no fix): the next resume or Retry tries again
+                loadedRealLocation = !result.isFallback
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -109,7 +110,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     val uiState: StateFlow<HomeUiState> =
         // The repository already sorts newest first and leaves out deleted check-ins
-        combine(repository.checkins, nearbyVenues, isLoadingVenues, venuesErrorMessage) { checkins, venues, loadingVenues, error ->
+        combine(
+            repository.checkins, nearbyVenues, isLoadingVenues, venuesErrorMessage, needsLocationPermission
+        ) { checkins, venues, loadingVenues, error, needsPermission ->
             HomeUiState(
                 nearbyVenues = venues,
                 recentCheckins = checkins.take(RECENT_LIMIT).map { checkin ->
@@ -127,7 +130,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 isSynced = checkins.all { it.synced },
                 isLoadingCheckins = false,
                 isLoadingVenues = loadingVenues,
-                venuesErrorMessage = error
+                venuesErrorMessage = error,
+                needsLocationPermission = needsPermission
             )
         }.stateIn(
             scope = viewModelScope,

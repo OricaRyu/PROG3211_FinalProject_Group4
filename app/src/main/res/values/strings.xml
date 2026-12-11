@@ -38,6 +38,8 @@
     <string name="home_no_nearby">No venues found nearby.</string>
     <string name="home_no_checkins">No check-ins yet. Tap + to add your first one.</string>
     <string name="action_check_in">Check in</string>
+    <string name="location_permission_needed">Allow location to see venues near you. If no dialog appears, allow location for this app in Settings.</string>
+    <string name="action_allow_location">Allow location</string>
 
     <!-- Sync status -->
     <string name="status_synced">Synced</string>

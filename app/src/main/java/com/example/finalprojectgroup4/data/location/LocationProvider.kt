@@ -21,7 +21,7 @@ data class LocationResult(val point: GeoPoint, val isFallback: Boolean)
 /**
  * Gives the user's current position, or a fixed fallback point when we can't get it.
  * Fallback cases: permission denied, location turned off, or no fix within a few seconds.
- * That way the app keeps working whatever the user decides.
+ * Home and the Map check hasPermission() first and load no venues without permission.
  *
  * Kind: class. Owner: Track D (Daniel).
  */

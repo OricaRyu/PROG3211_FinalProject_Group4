@@ -45,6 +45,7 @@ import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.ui.components.CheckinCard
 import com.example.finalprojectgroup4.ui.components.GeoapifyAttribution
+import com.example.finalprojectgroup4.ui.components.LocationPermissionMessage
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.SyncStatusChip
 import com.example.finalprojectgroup4.ui.components.VenuesError
@@ -75,7 +76,7 @@ fun HomeScreen(
     // Stops collecting while the app is in the background.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Whatever the user answers, load venues: the ViewModel uses the fallback location if denied
+    // Whatever the user answers, load venues: if denied, the ViewModel shows the permission message
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { viewModel.loadNearbyVenues() }
@@ -95,6 +96,7 @@ fun HomeScreen(
     HomeContent(
         uiState = uiState,
         onRetryVenues = viewModel::loadNearbyVenues,
+        onAllowLocation = { permissionLauncher.launch(LocationProvider.PERMISSIONS) },
         onAddCheckin = onAddCheckin,
         onVenueCheckIn = onVenueCheckIn,
         onCheckinClick = onCheckinClick,
@@ -112,6 +114,7 @@ fun HomeScreen(
 fun HomeContent(
     uiState: HomeUiState,
     onRetryVenues: () -> Unit,
+    onAllowLocation: () -> Unit,
     onAddCheckin: () -> Unit,
     onVenueCheckIn: (venueId: String) -> Unit,
     onCheckinClick: (checkinId: String) -> Unit,
@@ -165,7 +168,9 @@ fun HomeContent(
             // --- Nearby now ---
             item { SectionHeader(text = stringResource(R.string.home_nearby_now)) }
 
-            if (uiState.isLoadingVenues) {
+            if (uiState.needsLocationPermission) {
+                item { LocationPermissionMessage(onAllowLocation = onAllowLocation) }
+            } else if (uiState.isLoadingVenues) {
                 item { EmptyMessage(text = stringResource(R.string.home_loading_nearby)) }
             } else if (uiState.venuesErrorMessage != null) {
                 item { VenuesError(message = uiState.venuesErrorMessage, onRetry = onRetryVenues) }
@@ -302,6 +307,7 @@ private fun HomeContentPreview() {
                 isSynced = true
             ),
             onRetryVenues = {},
+            onAllowLocation = {},
             onAddCheckin = {},
             onVenueCheckIn = {},
             onCheckinClick = {},
@@ -317,6 +323,27 @@ private fun HomeContentEmptyPreview() {
         HomeContent(
             uiState = HomeUiState(),
             onRetryVenues = {},
+            onAllowLocation = {},
+            onAddCheckin = {},
+            onVenueCheckIn = {},
+            onCheckinClick = {},
+            onLogout = {}
+        )
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun HomeContentNoLocationPreview() {
+    FinalProjectGroup4Theme {
+        HomeContent(
+            uiState = HomeUiState(
+                recentCheckins = HomeSampleData.recentCheckins,
+                isSynced = true,
+                needsLocationPermission = true
+            ),
+            onRetryVenues = {},
+            onAllowLocation = {},
             onAddCheckin = {},
             onVenueCheckIn = {},
             onCheckinClick = {},

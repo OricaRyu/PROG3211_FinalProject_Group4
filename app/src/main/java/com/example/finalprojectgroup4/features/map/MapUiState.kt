@@ -32,6 +32,7 @@ data class MapPin(
  * @property cameraTarget a newly loaded location the camera should move to, or null once it has
  * @property isLoadingVenues true while venue pins are loading
  * @property venuesErrorMessage message for a failed venue load (shown with Retry), or null
+ * @property needsLocationPermission true when location isn't allowed: no venue pins, ask instead
  *
  * Kind: data class. Owner: Track D (Daniel).
  */
@@ -42,5 +43,6 @@ data class MapUiState(
     val center: GeoPoint = LocationProvider.FALLBACK,
     val cameraTarget: GeoPoint? = null,
     val isLoadingVenues: Boolean = false,
-    @StringRes val venuesErrorMessage: Int? = null
+    @StringRes val venuesErrorMessage: Int? = null,
+    val needsLocationPermission: Boolean = false
 )
