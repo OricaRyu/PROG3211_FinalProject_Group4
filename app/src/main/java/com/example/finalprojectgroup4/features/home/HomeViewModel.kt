@@ -43,6 +43,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val venuesErrorMessage = MutableStateFlow<Int?>(null)
     private val needsLocationPermission = MutableStateFlow(false)
     private val locationStillDenied = MutableStateFlow(false)
+    private val location = MutableStateFlow<HomeLocation?>(null)
 
     private var loadJob: Job? = null
 
@@ -52,12 +53,22 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** True once the permission dialog was launched, so a rotation doesn't launch it again. */
     private var permissionRequested = false
 
+    // true while the first permission dialog is open
+    private var waitingForFirstAnswer = false
+
     /** True when Home should show the permission dialog. */
     fun shouldAskForPermission(): Boolean = !permissionRequested && !locationProvider.hasPermission()
 
     /** Call right before launching the dialog. */
     fun markPermissionRequested() {
         permissionRequested = true
+        waitingForFirstAnswer = true
+    }
+
+    // result of the first permission dialog
+    fun onFirstPermissionResult() {
+        waitingForFirstAnswer = false
+        loadNearbyVenues()
     }
 
     // result of the dialog opened by the Allow location button
@@ -76,6 +87,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      * - runs again if only the fallback point was available, or after a failure
      */
     fun loadNearbyVenues() {
+        // nothing until the first dialog is answered, so the message doesn't show behind it
+        if (waitingForFirstAnswer) return
         if (!locationProvider.hasPermission()) {
             loadJob?.cancel()
             loadedRealLocation = false
@@ -83,6 +96,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             venuesErrorMessage.value = null
             isLoadingVenues.value = false
             needsLocationPermission.value = true
+            location.value = null
             return
         }
         needsLocationPermission.value = false
@@ -92,9 +106,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         loadJob = viewModelScope.launch {
             isLoadingVenues.value = true
             venuesErrorMessage.value = null
+            val result = locationProvider.currentOrFallback()
+            val point = result.point
+            location.value = HomeLocation(name = null, isFallback = result.isFallback)
             try {
-                val result = locationProvider.currentOrFallback()
-                val point = result.point
                 nearbyVenues.value = venueRepository.nearby(point.latitude, point.longitude)
                     .map { it.toNearbyItem(point.latitude, point.longitude) }
                     .sortedBy { it.distanceMeters }
@@ -108,8 +123,22 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 venuesErrorMessage.value = venueErrorMessage(e)
             }
             isLoadingVenues.value = false
+            if (!result.isFallback) {
+                location.value = HomeLocation(addressAt(point.latitude, point.longitude), isFallback = false)
+            }
         }
     }
+
+    // street address of the point; null if the lookup fails, so the venues still show
+    private suspend fun addressAt(latitude: Double, longitude: Double): String? =
+        try {
+            venueRepository.addressAt(latitude, longitude)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (BuildConfig.DEBUG) Log.e(TAG, "Finding the address failed", e)
+            null
+        }
 
     /** Home came back to the foreground: pick up a permission granted in Settings, or retry a failure. */
     fun onResume() {
@@ -143,10 +172,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
 
-    // combine takes at most 5 flows, so the still-denied flag is added here
+    // combine takes at most 5 flows, so the still-denied flag and location are added here
     val uiState: StateFlow<HomeUiState> =
-        combine(baseUiState, locationStillDenied) { state, stillDenied ->
-            state.copy(locationStillDenied = stillDenied)
+        combine(baseUiState, locationStillDenied, location) { state, stillDenied, place ->
+            state.copy(locationStillDenied = stillDenied, location = place)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
