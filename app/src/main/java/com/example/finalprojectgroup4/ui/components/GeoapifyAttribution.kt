@@ -8,7 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.example.finalprojectgroup4.R
 
 /**
- * Geoapify and OpenStreetMap credit, shown under Geoapify data (Home, search, later Map).
+ * Geoapify and OpenStreetMap credit, shown under Geoapify data.
  *
  * Kind: @Composable function. Owner: Track D (Daniel).
  */

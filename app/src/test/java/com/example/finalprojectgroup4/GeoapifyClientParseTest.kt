@@ -5,6 +5,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Tests reading Geoapify JSON into venues and addresses.
+ *
+ * Kind: unit test class. Owner: Track D (Daniel).
+ */
 class GeoapifyClientParseTest {
 
     private val client = GeoapifyClient(apiKey = "test")
@@ -75,7 +80,7 @@ class GeoapifyClientParseTest {
         assertEquals(listOf("ok"), client.parseVenues(json).map { it.placeId })
     }
 
-    // Shape of a Geoapify autocomplete feature: no "categories", some results have no "name"
+    // search results: one "category", some without a "name"
     @Test
     fun parsesAutocompleteFeatures() {
         val json = collection(
@@ -85,12 +90,12 @@ class GeoapifyClientParseTest {
                     "address_line1":"Starbucks","address_line2":"100 Queen St W, Toronto, ON, Canada",
                     "place_id":"autocomplete-1"}"""
             ),
-            // a plain street address: no name, so it is not a venue
+            // street address, not a venue
             feature("""{"lon":-79.38,"lat":43.65,"formatted":"100 Queen St W","place_id":"autocomplete-2"}""")
         )
         val venue = client.parseVenues(json, preferAddressLine2 = true).single()
         assertEquals("Starbucks", venue.name)
-        // address_line2: the address without the venue name (formatted would repeat "Starbucks")
+        // address that comes with a named venue
         assertEquals("100 Queen St W, Toronto, ON, Canada", venue.address)
         assertEquals("", venue.category)
     }
@@ -124,7 +129,7 @@ class GeoapifyClientParseTest {
         assertEquals("X, 1 Main St, Toronto", venue.address)
     }
 
-    // reverse geocoding (#83)
+    // address at a point
 
     @Test
     fun addressIsStreetAndCity() {

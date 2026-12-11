@@ -9,6 +9,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Tests turning Geoapify venues into Home items, and distances.
+ *
+ * Kind: unit test class. Owner: Track D (Daniel).
+ */
 class NearbyVenueMapperTest {
 
     @Test
@@ -20,7 +25,7 @@ class NearbyVenueMapperTest {
 
     @Test
     fun onlyEventsVenueActivitiesAreEvents() {
-        // #48 follows the plan's table: activity.events_venue is an Event, other activities are Other
+        // other activities are Other
         assertEquals(Category.EVENT, geoapifyCategory("activity.events_venue"))
         assertEquals(Category.OTHER, geoapifyCategory("activity.community_center"))
         assertEquals(Category.OTHER, geoapifyCategory("activity.sport_club"))

@@ -5,60 +5,40 @@ import com.example.finalprojectgroup4.data.model.Venue
 import com.example.finalprojectgroup4.validation.ValidationResult
 
 /**
- * Everything the New / Edit check-in form needs to draw itself.
- * CheckinViewModel creates it; NewCheckinScreen only reads it.
- *
- * @property isEditing true on the Edit screen, false on New check-in
- * @property isLoading true while the check-in being edited is read from the database
- * @property loadFailed true when reading the check-in hit a database error; the screen offers Retry
- * @property notFound true when the check-in to edit doesn't exist anymore (for example, it was
- *   deleted before or while the form was open)
- * @property isSaving true while the save runs; the Save button is disabled meanwhile
- * @property saveFailed true when the database hit an error while saving; the form stays open to retry
- * @property categoryChosenByUser true once the user taps a category chip (or on Edit), so
- *  picking a venue afterward doesn't replace their choice with the suggested one (#48)
- * @property rating 0 means no star picked yet
- * @property pickedVenue the venue the form is linked to: picked from search on New, or the saved
- *   check-in's venue on Edit. null when the venue was typed by hand.
- * @property venueId the place id saved with the check-in: pickedVenue's id while the typed name
- *   matches it, otherwise null. latitude and longitude follow the same rule (0.0 when not linked).
- * @property venueError the error shown under its field, or null when the field is fine
- *   (same for ratingError and noteError)
+ * Everything the New / Edit check-in form shows.
  *
  * Kind: data class. Owner: Track B (Ana).
  */
 data class CheckinUiState(
-    val isEditing: Boolean = false,
-    val isLoading: Boolean = false,
-    val loadFailed: Boolean = false,
-    val notFound: Boolean = false,
+    val isEditing: Boolean = false, // Edit screen, not New
+    val isLoading: Boolean = false, // reading the check-in to edit
+    val loadFailed: Boolean = false, // reading failed; Retry shown
+    val notFound: Boolean = false, // check-in to edit no longer exists
     val isSaving: Boolean = false,
-    val saveFailed: Boolean = false,
+    val saveFailed: Boolean = false, // saving failed; form stays open
 
-    // What the user enters
+    // what the user enters
     val venueName: String = "",
     val address: String = "",
     val category: Category = Category.RESTAURANT,
-    val categoryChosenByUser: Boolean = false,
-    val rating: Int = 0,
+    val categoryChosenByUser: Boolean = false, // a picked venue won't change the category
+    val rating: Int = 0, // 0 = no star yet
     val note: String = "",
 
-    // Filled when a venue is picked from search (#47), not typed by the user
+    // venue picked from search; venueId and position only while the name still matches
     val pickedVenue: Venue? = null,
     val venueId: String? = null,
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
 
-    // Inline errors, shown after Save is tapped
+    // errors under each field, shown after Save
     val venueError: ValidationResult.Error? = null,
     val ratingError: ValidationResult.Error? = null,
     val noteError: ValidationResult.Error? = null
 )
 
 /**
- * #47: fills the form from a venue picked in the search. Name, address, place id and
- * position all come from the venue; if the venue has no address, what was typed is kept.
- * A result with no name is ignored, so the form is never linked to a venue it can't name.
+ * Fills the form from a venue picked in the search. A venue without a name is ignored.
  *
  * Kind: extension function. Owner: Track B (Ana).
  */
@@ -80,15 +60,12 @@ fun CheckinUiState.withVenue(venue: Venue): CheckinUiState =
     }
 
 /**
- * A change typed in the Venue field. The check-in stays linked to [CheckinUiState.pickedVenue]
- * only while the name matches it (ignoring spaces at the ends and upper/lower case).
- * Any other name unlinks it, so a typed venue never gets another venue's position, and
- * typing the picked name again links it back (for example, after clearing the field by mistake).
+ * Venue name typed. Stays linked to the picked venue only while the name matches it.
  *
  * Kind: extension function. Owner: Track B (Ana).
  */
 fun CheckinUiState.withVenueName(value: String): CheckinUiState {
-    // The picked venue, but only if the typed name still matches it
+    // same name, ignoring case and spaces at the ends
     val linked = pickedVenue?.takeIf { value.trim().equals(it.name.trim(), ignoreCase = true) }
     return copy(
         venueName = value,
@@ -101,7 +78,7 @@ fun CheckinUiState.withVenueName(value: String): CheckinUiState {
 
 
 /**
- * The user tapped a category chip. Their choice is kept even if a venue is picked afterward (#48).
+ * Category chip tapped. The choice is kept even if a venue is picked afterward.
  *
  * Kind: extension function. Owner: Track B (Ana).
  */

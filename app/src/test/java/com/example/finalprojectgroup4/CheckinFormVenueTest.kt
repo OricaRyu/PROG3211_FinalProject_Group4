@@ -12,8 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * Unit tests for #47: picking a venue from search fills the form, and the check-in stays
- * linked to the picked venue only while the typed name matches it. No emulator needed.
+ * Tests filling the form from a picked venue, and keeping it linked while the name matches.
  *
  * Kind: unit test class. Owner: Track B (Ana).
  */
@@ -28,14 +27,14 @@ class CheckinFormVenueTest {
         category = "catering.restaurant"
     )
 
-    /** Checks the form is linked to [venue]: its id and position will be saved. */
+    // form has the venue's id and position
     private fun assertLinkedTo(venue: Venue, form: CheckinUiState) {
         assertEquals(venue.placeId, form.venueId)
         assertEquals(venue.latitude, form.latitude, 0.0)
         assertEquals(venue.longitude, form.longitude, 0.0)
     }
 
-    /** Checks the form is not linked to any venue: no id, position 0, 0. */
+    // form has no venue id, position 0, 0
     private fun assertNotLinked(form: CheckinUiState) {
         assertNull(form.venueId)
         assertEquals(0.0, form.latitude, 0.0)
@@ -73,7 +72,7 @@ class CheckinFormVenueTest {
 
     @Test
     fun venueWithNoNameIsIgnored() {
-        // an unnamed result must not link the form
+        // unnamed result
         val before = CheckinUiState(venueName = "Corner Cafe")
         val form = before.withVenue(mapleBistro.copy(name = "  "))
         assertEquals(before, form)
@@ -88,7 +87,7 @@ class CheckinFormVenueTest {
 
     @Test
     fun replacingTheNameUnlinksTheVenue() {
-        // "Corner Cafe" must not get Maple Bistro's position
+        // "Corner Cafe" doesn't get Maple Bistro's position
         val form = CheckinUiState().withVenue(mapleBistro).withVenueName("Corner Cafe")
         assertNotLinked(form)
     }
@@ -100,7 +99,7 @@ class CheckinFormVenueTest {
 
     @Test
     fun typingThePickedNameAgainLinksItBack() {
-        // clearing the field and typing the same name back must not lose the position
+        // cleared, then the same name typed back
         val form = CheckinUiState().withVenue(mapleBistro)
             .withVenueName("")
             .withVenueName("Maple Bistro")
@@ -115,13 +114,13 @@ class CheckinFormVenueTest {
 
     @Test
     fun savedCheckinVenueLinksBackOnEdit() {
-        // Edit: the saved venue is the picked venue, so retyping its name keeps its position
+        // Edit: retyping the saved venue's name
         val editing = CheckinUiState(isEditing = true, venueName = "Maple Bistro", pickedVenue = mapleBistro)
         val form = editing.withVenueName("").withVenueName("Maple Bistro")
         assertLinkedTo(mapleBistro, form)
     }
 
-    // ---------- Suggested category (#48) ----------
+    // ---------- Suggested category ----------
 
     @Test
     fun pickingRestaurantSuggestsRestaurant() {
@@ -149,14 +148,14 @@ class CheckinFormVenueTest {
 
     @Test
     fun categoryChosenBeforePickingIsKept() {
-        // The user tapped Event first; picking a restaurant afterwards must not undo their choice
+        // Event tapped, then a restaurant picked
         val form = CheckinUiState().withCategory(Category.EVENT).withVenue(mapleBistro)
         assertEquals(Category.EVENT, form.category)
     }
 
     @Test
     fun venueWithNoCategoryKeepsTheCurrentCategory() {
-        // Many search results have no category: picking one must not switch the chip to Other
+        // search result without a category
         val starbucks = mapleBistro.copy(name = "Starbucks", category = "")
         assertEquals(Category.RESTAURANT, CheckinUiState(category = Category.RESTAURANT).withVenue(starbucks).category)
         assertEquals(Category.EVENT, CheckinUiState(category = Category.EVENT).withVenue(starbucks).category)

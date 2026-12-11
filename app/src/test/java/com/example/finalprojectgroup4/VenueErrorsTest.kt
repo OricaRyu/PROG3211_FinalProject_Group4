@@ -7,6 +7,11 @@ import org.junit.Test
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
+/**
+ * Tests the message shown for each failed venue request.
+ *
+ * Kind: unit test class. Owner: Track D (Daniel).
+ */
 class VenueErrorsTest {
 
     @Test

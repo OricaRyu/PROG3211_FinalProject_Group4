@@ -30,23 +30,17 @@ import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
 import kotlinx.coroutines.delay
 
-/**
- * Logo size. Must match ic_splash_icon.xml (the logo drawn at 2x = 144dp, centred),
- * so the logo doesn't move when the system splash hands over to this screen.
- */
+// same size as the system splash logo (ic_splash_icon.xml)
 private val LOGO_SIZE = 144.dp
 
-/** How long the name and tagline take to fade in. */
+// fade-in time of the name and tagline
 private const val TEXT_FADE_MS = 500
 
-/** How long everything stays on screen before moving on. */
+// time on screen before moving on
 private const val HOLD_MS = 1000L
 
 /**
- * Mandatory Splash. Android's system splash shows our logo first (see themes.xml);
- * this screen keeps the logo in exactly the same place and fades the name and tagline in
- * underneath, so the two look like one splash. Then the app moves on by itself.
- * All text comes from strings.xml; all colours come from our theme.
+ * Splash screen: the logo, then the name and tagline fade in, then the app moves on.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -55,15 +49,14 @@ fun SplashScreen(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // rememberUpdatedState makes sure the latest onFinished is the one called at the end
+    // always calls the latest onFinished
     val currentOnFinished by rememberUpdatedState(onFinished)
 
-    // 0f = text hidden, 1f = text fully shown.
-    // Android Studio previews don't run animations, so they start fully shown.
+    // text opacity, 0 to 1; fully shown in previews
     val isPreview = LocalInspectionMode.current
     val textAlpha = remember { Animatable(if (isPreview) 1f else 0f) }
 
-    // Runs once when Splash first appears: fade the text in, wait, then navigate
+    // fade the text in, wait, then move on
     LaunchedEffect(Unit) {
         textAlpha.animateTo(1f, animationSpec = tween(TEXT_FADE_MS, easing = FastOutSlowInEasing))
         delay(HOLD_MS)
@@ -75,8 +68,7 @@ fun SplashScreen(
         color = MaterialTheme.colorScheme.background
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // Equal weights above and below keep the logo exactly in the centre of the
-            // screen, where the system splash drew it
+            // keeps the logo in the centre, where the system splash drew it
             Spacer(modifier = Modifier.weight(1f))
 
             Image(

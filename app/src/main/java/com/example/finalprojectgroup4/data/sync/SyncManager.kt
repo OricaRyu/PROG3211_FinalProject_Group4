@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.util.Log
+import com.example.finalprojectgroup4.BuildConfig
 import com.example.finalprojectgroup4.data.remote.FirestoreSource
 import com.example.finalprojectgroup4.data.remote.RemoteChange
 import com.example.finalprojectgroup4.data.repository.CheckinRepository
@@ -25,16 +26,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
 /**
- * Keeps SQLite and Firestore in step for the signed-in user (Track C, #40 to #44).
- *
- * SQLite is the source the screens read. While a user is signed in ([start]):
- * - Pull and listen (#42): every document in users/{uid}/checkins is applied to SQLite when the
- *   app starts and again whenever another device changes one. [SyncRules] decides conflicts (#43).
- * - Push (#40, #41): whenever rows are waiting (synced = 0) and there is a network, they are sent.
- *   Edits and creates are written to Firestore; soft-deleted rows delete the document and are then
- *   removed locally.
- * - Retry (#44): if a push fails or times out it is tried again every [RETRY_MS], and it also
- *   runs again as soon as the network comes back.
+ * Keeps SQLite and Firestore in step for the signed-in user:
+ * pulls and listens for changes, sends waiting rows, and retries when sending fails.
  *
  * Kind: class. Owner: Track C (Vraj).
  */
@@ -46,13 +39,14 @@ class SyncManager private constructor(
     companion object {
         private const val TAG = "SyncManager"
 
-        /** Without a network a Firestore write never finishes, so give up after this and retry later. */
+        // a send that takes longer is stopped and retried later
         private const val PUSH_TIMEOUT_MS = 15_000L
         private const val RETRY_MS = 15_000L
 
         @Volatile
         private var instance: SyncManager? = null
 
+        // one shared sync manager for the whole app
         fun getInstance(context: Context): SyncManager =
             instance ?: synchronized(this) {
                 instance ?: SyncManager(
@@ -67,7 +61,7 @@ class SyncManager private constructor(
     private var jobs: List<Job> = emptyList()
     private var currentUid: String? = null
 
-    /** Starts syncing for [uid], or stops when it is null (logged out). Safe to call again with the same uid. */
+    // starts syncing for the user, or stops when uid is null (logged out)
     @Synchronized
     fun setUser(uid: String?) {
         if (uid == currentUid) return
@@ -79,21 +73,22 @@ class SyncManager private constructor(
         )
     }
 
-    // ---------- Pull (#42, #43) ----------
+    // ---------- Pull ----------
 
+    // listens to Firestore; starts again after a pause if listening stops
     private suspend fun pullLoop(uid: String) {
-        // The listener ends on an error (for example no network at first start); listen again after a pause
         while (scope.isActive && currentUid == uid) {
             try {
                 source.listen(uid).collect { changes -> applyChanges(uid, changes) }
             } catch (e: Exception) {
-                if (e is CancellationException) throw e // the user changed or logged out: stop, don't re-listen
-                Log.w(TAG, "Listening stopped: ${e.message}")
+                if (e is CancellationException) throw e // user changed or logged out
+                if (BuildConfig.DEBUG) Log.w(TAG, "Listening stopped: ${e.message}")
             }
             delay(RETRY_MS)
         }
     }
 
+    // saves each change from Firestore locally
     private suspend fun applyChanges(uid: String, changes: List<RemoteChange>) {
         for (change in changes) {
             when (change) {
@@ -103,10 +98,11 @@ class SyncManager private constructor(
         }
     }
 
-    // ---------- Push (#40, #41) and retry (#44) ----------
+    // ---------- Push and retry ----------
 
+    // sends waiting rows while online, retrying until all are sent
     private suspend fun pushLoop(uid: String) {
-        // collectLatest restarts when rows are added or the network flips; a push in progress is cancelled
+        // starts over when rows are added or the network changes
         combine(repository.unsyncedCount, networkAvailable().distinctUntilChanged()) { count, online ->
             count > 0 && online
         }.collectLatest { shouldPush ->
@@ -118,9 +114,9 @@ class SyncManager private constructor(
         }
     }
 
-    /** Sends every waiting row. Returns false if one failed, so the caller tries again later. */
+    // sends every waiting row; false if one failed
     private suspend fun pushPending(uid: String): Boolean {
-        // Rows of this uid only: a push must never write into another account's path
+        // this user's rows only
         val rows = repository.getUnsynced().filter { it.userId == uid }
         var allSent = true
         for (row in rows) {
@@ -128,18 +124,18 @@ class SyncManager private constructor(
                 withTimeout(PUSH_TIMEOUT_MS) {
                     if (row.deleted) {
                         source.delete(uid, row.id)
-                        repository.hardDelete(row) // #41: gone from Firestore, now gone locally
+                        repository.hardDelete(row) // gone from Firestore, now gone here
                     } else {
                         source.push(row)
                         repository.markSynced(row) // stays unsynced if it was edited meanwhile
                     }
                 }
             } catch (e: TimeoutCancellationException) {
-                Log.w(TAG, "Push timed out for ${row.id}")
+                if (BuildConfig.DEBUG) Log.w(TAG, "Push timed out for ${row.id}")
                 allSent = false
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                Log.w(TAG, "Push failed for ${row.id}: ${e.message}")
+                if (BuildConfig.DEBUG) Log.w(TAG, "Push failed for ${row.id}: ${e.message}")
                 allSent = false
             }
         }
@@ -148,7 +144,7 @@ class SyncManager private constructor(
 
     // ---------- Network ----------
 
-    /** true while the device has a default network, false when it is lost. */
+    // true while the device is online
     private fun networkAvailable(): Flow<Boolean> = callbackFlow {
         val cm = context.getSystemService(ConnectivityManager::class.java)
         val callback = object : ConnectivityManager.NetworkCallback() {

@@ -8,18 +8,16 @@ import com.example.finalprojectgroup4.data.model.Checkin
 import androidx.room.TypeConverters
 
 /**
- * The app's Room database (file "spot.db"). Lists every table (entity) and hands out the DAOs.
- * Room generates the real implementation (AppDatabase_Impl) at build time.
+ * The app's Room database (spot.db): its tables and DAOs.
  *
  * Kind: abstract class extending RoomDatabase. Owner: Track B (Ana).
  */
 @Database(
     entities = [Checkin::class],
     version = 1,
-    exportSchema = false // no schema JSON files needed for this project
+    exportSchema = false
 )
-@TypeConverters(Converters::class) // stores Category safely (see Converters.kt)
-
+@TypeConverters(Converters::class) // stores Category as text
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun checkinDao(): CheckinDao
@@ -30,6 +28,7 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var instance: AppDatabase? = null
 
+        // one shared database for the whole app
         fun getInstance(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -37,8 +36,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    // While the schema is still changing during the course, rebuild instead of crashing.
-                    // Remove this and write a Migration before real users have data.
+                    // rebuilds the database when the schema changes
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }

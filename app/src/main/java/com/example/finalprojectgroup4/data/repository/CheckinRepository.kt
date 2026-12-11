@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import java.util.UUID
 
 /**
- * Single source of check-ins for the ViewModels: screens and ViewModels never touch Room directly.
+ * Where the ViewModels read and save check-ins (they never use Room directly).
  *
  * Kind: class. Owner: Track B (Ana), with Track C.
  */
@@ -26,13 +26,13 @@ class CheckinRepository private constructor(
 ) {
 
     companion object {
-        /** Placeholder id while nobody is signed in. It owns no rows; AuthViewModel swaps in the Firebase uid on login (#28). */
+        // user id while nobody is signed in; owns no rows
         const val LOCAL_USER_ID = "local-user"
 
         @Volatile
         private var instance: CheckinRepository? = null
 
-        /** Returns the app-wide repository, creating it the first time. */
+        // one shared repository for the whole app
         fun getInstance(context: Context): CheckinRepository =
             instance ?: synchronized(this) {
                 instance ?: CheckinRepository(AppDatabase.getInstance(context).checkinDao())
@@ -42,35 +42,35 @@ class CheckinRepository private constructor(
 
     private val _userId = MutableStateFlow(LOCAL_USER_ID)
 
-    /** Who is signed in. Every read and write uses it, so users only see their own check-ins. */
+    // the signed-in user; every read and write uses it
     val userId: StateFlow<String> = _userId.asStateFlow()
 
-    /** Track C: call after login with the Firebase uid, and after logout. Open screens switch automatically. */
+    // called on login and logout; open screens switch to the new user
     fun setUser(uid: String) {
         _userId.value = uid
     }
 
     // ---------- Read ----------
-    // flatMapLatest: when the user changes, stop watching the old user's rows and watch the new one's.
+    // each read follows the signed-in user and switches when the user changes
 
-    /** The signed-in user's check-ins, newest first. Deleted ones are already left out. */
+    // the user's check-ins, newest first, without deleted ones
     val checkins: Flow<List<Checkin>> =
         _userId.flatMapLatest { uid -> dao.observeAll(uid) }
 
-    /** One category only, newest first. */
+    // one category only, newest first
     fun observeByCategory(category: Category): Flow<List<Checkin>> =
         _userId.flatMapLatest { uid -> dao.observeByCategory(uid, category) }
 
-    /** One check-in for the Detail screen; emits null once it is deleted or if it doesn't exist. */
+    // one check-in for Detail; null if missing or deleted
     fun observe(id: String): Flow<Checkin?> =
         _userId.flatMapLatest { uid -> dao.observeById(id, uid) }
 
-    /** One check-in, read once (for the Edit form). Null if missing or deleted. */
+    // one check-in, read once (Edit form); null if missing or deleted
     suspend fun getById(id: String): Checkin? = dao.getById(id, _userId.value)
 
     // ---------- Write ----------
 
-    /** Saves a new check-in and returns it. */
+    // saves a new check-in and returns it
     suspend fun create(
         venueName: String,
         category: Category,
@@ -101,12 +101,7 @@ class CheckinRepository private constructor(
         return checkin
     }
 
-    /**
-     * Saves the user's edits to [checkin]. The DAO only changes the editable fields,
-     * bumps updatedAt and flags it for sync.
-     * Returns false if the check-in is missing, deleted or not the signed-in user's
-     * (for example, the user logged out or changed while the form was open).
-     */
+    // saves an edit; false if the check-in is missing, deleted or not the user's
     suspend fun update(checkin: Checkin): Boolean {
         if (checkin.userId != _userId.value) return false
         return dao.update(
@@ -124,41 +119,29 @@ class CheckinRepository private constructor(
         ) > 0
     }
 
-    /** Deletes a check-in (soft delete; the sync removes it for good afterwards). */
+    // hides a check-in; the sync removes it for good later
     suspend fun delete(id: String): Boolean =
         dao.markDeleted(id, _userId.value, System.currentTimeMillis()) > 0
 
-    // ---------- For Track C's Firestore sync ----------
-    // markSynced and hardDelete use the row's own userId, not whoever is signed in now,
-    // so a push that finishes after a logout still updates the right row.
+    // ---------- Firestore sync ----------
+    // markSynced and hardDelete use the row's own user, not the one signed in now
 
-    /** The signed-in user's rows not yet pushed to Firestore, including deleted ones. */
+    // rows not yet sent to Firestore, deleted ones included
     suspend fun getUnsynced(): List<Checkin> = dao.getUnsynced(_userId.value)
 
-    /**
-     * Call after [pushed] reached Firestore. Pass the same copy that was sent: if the row was
-     * edited or deleted during the push, this returns false and it stays unsynced for next time.
-     */
+    // marks the sent copy as synced; false if the row changed while it was sent
     suspend fun markSynced(pushed: Checkin): Boolean =
         dao.markSynced(pushed.id, pushed.userId, pushedUpdatedAt = pushed.updatedAt) > 0
 
-    /**
-     * Removes a soft-deleted row for good, after its delete reached Firestore.
-     * Pass the copy that was pushed (from [getUnsynced]). Returns false if it wasn't soft-deleted.
-     */
+    // removes a hidden row for good, after its delete reached Firestore
     suspend fun hardDelete(pushed: Checkin): Boolean =
         dao.hardDelete(pushed.id, pushed.userId) > 0
 
-    /** Emits how many of the signed-in user's rows still have to be pushed. */
+    // how many rows still wait to be sent
     val unsyncedCount: Flow<Int> =
         _userId.flatMapLatest { uid -> dao.observeUnsyncedCount(uid) }
 
-    /**
-     * Applies a check-in pulled from Firestore for [uid] using the conflict rule (#43): the copy
-     * with the newer updatedAt wins, and a local change that is newer stays and gets pushed.
-     * Returns what happened. Uses [uid] and not the signed-in user, because the pull belongs to
-     * the account it listened for.
-     */
+    // saves a check-in from Firestore if it is newer than the local copy (SyncRules)
     suspend fun applyRemote(uid: String, remote: Checkin): SyncDecision {
         val local = dao.getAnyById(remote.id, uid)
         val decision = SyncRules.decide(local, remote)
@@ -170,11 +153,8 @@ class CheckinRepository private constructor(
         return decision
     }
 
-    /**
-     * The document [id] no longer exists in Firestore (deleted on another device).
-     * Removes the local row, unless it has a change that was not pushed yet: that change wins
-     * and is pushed again, which brings the check-in back.
-     */
+    // a check-in was deleted on another device: remove it here too,
+    // unless it has a local change not sent yet
     suspend fun applyRemoteDelete(uid: String, id: String) {
         val local = dao.getAnyById(id, uid) ?: return
         if (local.synced || local.deleted) dao.deleteRow(id, uid)

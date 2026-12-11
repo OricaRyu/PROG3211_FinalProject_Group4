@@ -12,8 +12,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import java.util.Date
 
 /**
- * Formats [millis] with a date skeleton (for example "MMMd"), in the order the phone's language
- * expects. Reads the language from the configuration, so it updates if the user changes it.
+ * Formats a date in the phone's language, from a skeleton such as "MMMd".
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -26,18 +25,12 @@ fun formatDate(millis: Long, skeleton: String): String {
     }
 }
 
-/** Short date such as "Nov 8", used on check-in cards. */
+// short date such as "Nov 8"
 @Composable
 fun formatShortDate(millis: Long): String = formatDate(millis, "MMMd")
 
-/**
- * Full date and time such as "Sun, Nov 8, 2026, 7:30 PM", in the phone's language and its 12/24 h setting
- * (the skeleton letter "j" would only follow the language's default, not the user's toggle).
- *
- * The 12/24 h setting is not part of the configuration, so changing it does not redraw the
- * screen by itself. It is read again each time the screen resumes (the user changes it in
- * Settings, so they always leave and come back to the app).
- */
+// full date and time such as "Sun, Nov 8, 2026, 7:30 PM", following the phone's 12/24 h setting
+// (read again each time the screen comes back)
 @Composable
 fun formatDateTime(millis: Long): String {
     val context = LocalContext.current

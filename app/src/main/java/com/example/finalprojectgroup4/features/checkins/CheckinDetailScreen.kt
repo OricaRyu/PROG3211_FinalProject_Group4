@@ -62,10 +62,7 @@ import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
 import com.example.finalprojectgroup4.ui.theme.Spacing
 
 /**
- * Mandatory Detail: one check-in with all its details, Edit, and Delete with a confirmation dialog.
- *
- * This part gets the ViewModel and reads its state; CheckinDetailContent below only draws it.
- * The check-in id reaches the ViewModel from the route, so it isn't a parameter here.
+ * Detail screen: one check-in with all its details, Edit, and Delete with a confirmation.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -77,34 +74,30 @@ fun CheckinDetailScreen(
     modifier: Modifier = Modifier,
     viewModel: CheckinDetailViewModel = viewModel()
 ) {
-    // Stops collecting while the app is in the background
+    // paused while the app is in the background
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isDeleted by viewModel.isDeleted.collectAsStateWithLifecycle()
 
-    // Leave once the check-in is deleted. The key only turns true once, so this pops
-    // exactly one screen even if Delete is confirmed again during the exit animation.
+    // go back once the check-in is deleted
     LaunchedEffect(isDeleted) {
         if (isDeleted) onDeleted()
     }
 
-    // dropUnlessResumed ignores Back and Edit once this screen starts leaving (its exit
-    // animation still shows the buttons). Without it, Back right after Delete would pop
-    // twice and also close the screen underneath.
+    // Back and Edit are ignored once the screen starts leaving
     CheckinDetailContent(
         uiState = uiState,
         onBack = dropUnlessResumed(block = onBack),
-        // Edit the check-in that is actually shown, not an id read separately from the route
+        // edits the check-in shown
         onEdit = dropUnlessResumed {
             (uiState as? CheckinDetailUiState.Loaded)?.let { onEdit(it.checkin.id) }
         },
-        // Not guarded: confirming must always delete. Navigation happens in the effect above.
         onConfirmDelete = viewModel::delete,
         modifier = modifier
     )
 }
 
 /**
- * Draws the Detail screen from its state. No ViewModel, no data loading: just layout.
+ * Draws the Detail screen from its state.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -116,7 +109,7 @@ fun CheckinDetailContent(
     onConfirmDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Whether the "Delete check-in?" dialog is open. rememberSaveable keeps it open on rotation.
+    // "Delete check-in?" dialog open (kept on rotation)
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     val loaded = uiState as? CheckinDetailUiState.Loaded
 
@@ -140,7 +133,7 @@ fun CheckinDetailContent(
                 CircularProgressIndicator()
             }
 
-            // Deleted or never existed: say so and offer the way back
+            // deleted or never existed
             CheckinDetailUiState.NotFound -> MessageState(
                 icon = Icons.Filled.Info,
                 message = stringResource(R.string.detail_not_found),
@@ -170,7 +163,7 @@ fun CheckinDetailContent(
     }
 }
 
-/** All the check-in's details, laid out like the mockup. Scrolls on small screens. */
+// all the check-in's details, scrollable
 @Composable
 private fun CheckinDetails(
     checkin: Checkin,
@@ -184,7 +177,7 @@ private fun CheckinDetails(
             .padding(Spacing.ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(Spacing.SectionGap)
     ) {
-        // Map / photo area. TODO (Track D): small map preview at the venue's location
+        // map / photo placeholder
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -225,7 +218,7 @@ private fun CheckinDetails(
             RatingStars(rating = checkin.rating)
         }
 
-        // When it was checked in, and when it was last edited (only if it was)
+        // checked-in date, and last edited date if it was edited
         Column {
             Text(
                 text = stringResource(R.string.detail_checked_in, formatDateTime(checkin.createdAt)),
@@ -241,7 +234,7 @@ private fun CheckinDetails(
             }
         }
 
-        // Note, with the same section label as the form
+        // note
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.SmallGap)) {
             SectionLabel(stringResource(R.string.detail_note_label))
             OutlinedCard(
@@ -264,7 +257,7 @@ private fun CheckinDetails(
 
         SyncStatusChip(synced = checkin.synced)
 
-        // Main actions, as in the mockup
+        // Edit and Delete buttons
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.ItemGap)) {
             OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.action_edit))
@@ -272,7 +265,7 @@ private fun CheckinDetails(
             Button(
                 onClick = onDelete,
                 modifier = Modifier.weight(1f),
-                // Error colour marks it as a destructive action
+                // red: destructive action
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
@@ -284,7 +277,7 @@ private fun CheckinDetails(
     }
 }
 
-/** Filled pill with the category name in its category colour, like "Restaurant" in the mockup. */
+// category name in a pill of its category colour
 @Composable
 private fun CategoryBadge(checkin: Checkin) {
     val categoryColors = checkin.category.colors()
@@ -301,7 +294,7 @@ private fun CategoryBadge(checkin: Checkin) {
     }
 }
 
-/** "Delete check-in?" confirmation. Nothing is deleted unless the user taps Delete. */
+// "Delete check-in?" confirmation dialog
 @Composable
 private fun DeleteConfirmationDialog(
     venueName: String,

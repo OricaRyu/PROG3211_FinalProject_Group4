@@ -5,8 +5,7 @@ import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Category
 
 /**
- * The display name of a category, from strings.xml.
- * Use with stringResource(category.labelRes()).
+ * The display name of a category.
  *
  * Kind: extension function on the Category enum. Owner: Track A (Sébastien).
  */

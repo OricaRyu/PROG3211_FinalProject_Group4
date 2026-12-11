@@ -12,6 +12,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Tests building and filtering the map's pins.
+ *
+ * Kind: unit test class. Owner: Track D (Daniel).
+ */
 class MapPinsTest {
 
     private fun checkin(id: String, lat: Double, lon: Double) = Checkin(

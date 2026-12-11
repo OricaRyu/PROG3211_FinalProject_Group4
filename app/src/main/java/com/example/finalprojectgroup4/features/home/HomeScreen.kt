@@ -65,10 +65,7 @@ private const val MIN_SPLIT_HEIGHT_DP = 600
 private const val MAX_SPLIT_FONT_SCALE = 1.3f
 
 /**
- * Mandatory Home: nearby venues, latest check-ins and the FAB.
- *
- * This part gets the ViewModel and reads its state; HomeContent below only draws it.
- * Splitting them lets the preview show Home without a ViewModel.
+ * Home screen: nearby venues, latest check-ins and the + button.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -81,11 +78,10 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel()
 ) {
-    // Redraws Home whenever the ViewModel publishes a new HomeUiState.
-    // Stops collecting while the app is in the background.
+    // paused while the app is in the background
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Whatever the user answers, load venues: if denied, the ViewModel shows the permission message
+    // first permission dialog; loads venues whatever the answer
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { viewModel.onFirstPermissionResult() }
@@ -104,7 +100,7 @@ fun HomeScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { viewModel.onAllowLocationResult() }
 
-    // Coming back from Settings after granting permission, or after a failed load, reloads venues
+    // reloads venues when Home comes back on screen (e.g. from Settings)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
 
     HomeContent(
@@ -120,7 +116,7 @@ fun HomeScreen(
 }
 
 /**
- * Draws Home from a HomeUiState. No ViewModel, no data loading: just layout.
+ * Draws Home from a HomeUiState.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -156,7 +152,7 @@ fun HomeContent(
             )
         },
         floatingActionButton = {
-            // Solid brand colour so the main action stands out (default is a pale container)
+            // solid brand colour
             FloatingActionButton(
                 onClick = onAddCheckin,
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -217,7 +213,7 @@ fun HomeContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        // bottom padding so the FAB never covers the last card
+                        // room for the + button
                         contentPadding = PaddingValues(bottom = Spacing.FabClearance),
                         verticalArrangement = Arrangement.spacedBy(Spacing.ItemGap)
                     ) {
@@ -298,7 +294,7 @@ private fun checkinItems(
     }
 }
 
-// Where the venues are measured from, or a notice with Retry when it is the fallback point
+// where the venues are measured from, or a notice with Retry for the fallback point
 @Composable
 private fun LocationBar(
     location: HomeLocation?,
@@ -334,7 +330,7 @@ private fun LocationBar(
     }
 }
 
-/** Section title such as "Nearby now". */
+// section title such as "Nearby now"
 @Composable
 private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -345,7 +341,7 @@ private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Shown in place of a section's cards when it has nothing to show. */
+// shown when a section has nothing to show
 @Composable
 private fun EmptyMessage(text: String) {
     Text(
@@ -355,7 +351,7 @@ private fun EmptyMessage(text: String) {
     )
 }
 
-/** One nearby venue: thumbnail, name, "Restaurant · 120 m" and a Check in button. */
+// one nearby venue: thumbnail, name, "Restaurant · 120 m" and Check in
 @Composable
 private fun NearbyVenueCard(
     venue: NearbyVenueItem,
@@ -376,7 +372,7 @@ private fun NearbyVenueCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Thumbnail in the venue's category colour until venues have photos
+            // thumbnail in the category colour
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -414,7 +410,7 @@ private fun NearbyVenueCard(
     }
 }
 
-/** "120 m" under 1 km, otherwise "1.2 km". */
+// "120 m" under 1 km, otherwise "1.2 km"
 @Composable
 private fun distanceText(meters: Int): String =
     if (meters < 1000) stringResource(R.string.distance_meters, meters)

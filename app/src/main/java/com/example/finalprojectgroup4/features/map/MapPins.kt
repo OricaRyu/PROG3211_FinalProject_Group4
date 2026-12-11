@@ -5,7 +5,12 @@ import com.example.finalprojectgroup4.data.model.Checkin
 import com.example.finalprojectgroup4.data.model.Venue
 import com.example.finalprojectgroup4.features.home.geoapifyCategory
 
-// Pins for check-ins; ones without a position (0, 0) are left out
+/**
+ * Builds and filters the map's pins.
+ *
+ * Kind: top-level functions. Owner: Track D (Daniel).
+ */
+// pins for check-ins; ones without a position (0, 0) are left out
 internal fun checkinPins(checkins: List<Checkin>): List<MapPin> =
     checkins
         .filter { it.latitude != 0.0 || it.longitude != 0.0 }
@@ -20,7 +25,7 @@ internal fun checkinPins(checkins: List<Checkin>): List<MapPin> =
             )
         }
 
-// Pins for Geoapify venues
+// pins for Geoapify venues
 internal fun venuePins(venues: List<Venue>): List<MapPin> =
     venues.map {
         MapPin(
@@ -33,6 +38,6 @@ internal fun venuePins(venues: List<Venue>): List<MapPin> =
         )
     }
 
-// Pins in the chosen category; null keeps all
+// pins in the chosen category; null keeps all
 internal fun filterPins(pins: List<MapPin>, category: Category?): List<MapPin> =
     if (category == null) pins else pins.filter { it.category == category }

@@ -9,7 +9,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The conflict rule (#43) and the Firestore document mapping (#40, #42). */
+/**
+ * Tests the sync conflict rule and the Firestore field mapping.
+ *
+ * Kind: unit test class. Owner: Track C (Vraj).
+ */
 class SyncRulesTest {
 
     private fun checkin(updatedAt: Long, synced: Boolean = false) = Checkin(

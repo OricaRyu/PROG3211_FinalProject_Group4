@@ -8,8 +8,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
 /**
- * The small title above a group of controls or content ("Category", "Rating", "Note").
- * Same style on Detail and the form. Marked as a heading so TalkBack users can jump between sections.
+ * The small title above a group of content ("Category", "Rating", "Note"), marked as a heading.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */

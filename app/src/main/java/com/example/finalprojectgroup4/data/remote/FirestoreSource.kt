@@ -9,40 +9,37 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-/** One change heard from Firestore. */
+// one change heard from Firestore: a check-in added/changed, or removed
 sealed interface RemoteChange {
     data class Upsert(val checkin: Checkin) : RemoteChange
     data class Removed(val id: String) : RemoteChange
 }
 
 /**
- * Reads and writes users/{uid}/checkins in Cloud Firestore. The document id is the check-in id.
- * The synced and deleted flags are local only and are never stored in Firestore.
+ * Reads and writes the user's check-ins in Firestore (users/{uid}/checkins).
  *
  * Kind: class. Owner: Track C (Vraj).
  */
 class FirestoreSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
+    // the user's checkins collection
     private fun collection(uid: String) = db.collection("users").document(uid).collection("checkins")
 
-    /** Creates or overwrites the document. Finishes once the server has it, so it waits while offline. */
+    // creates or overwrites the document; finishes once the server has it
     suspend fun push(checkin: Checkin) {
         collection(checkin.userId).document(checkin.id).set(toMap(checkin)).await()
     }
 
-    /** Deletes the document. Deleting one that does not exist is fine. */
+    // deletes the document, if it exists
     suspend fun delete(uid: String, id: String) {
         collection(uid).document(id).delete().await()
     }
 
-    /**
-     * Emits the changes in the user's check-ins: everything once at the start (the pull, #42),
-     * then every change from other devices while the flow is collected.
-     */
+    // emits all check-ins once, then every change made from other devices
     fun listen(uid: String): Flow<List<RemoteChange>> = callbackFlow {
         val registration = collection(uid).addSnapshotListener { snapshot, error ->
             if (error != null || snapshot == null) {
-                close(error) // for example permission denied after a logout
+                close(error) // e.g. permission denied after logout
                 return@addSnapshotListener
             }
             val changes = snapshot.documentChanges.mapNotNull { change ->
@@ -58,7 +55,7 @@ class FirestoreSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
     }
 
     internal companion object {
-        /** Check-in -> Firestore fields. */
+        // check-in to Firestore fields (synced and deleted stay local)
         fun toMap(c: Checkin): Map<String, Any?> = mapOf(
             "venueId" to c.venueId,
             "venueName" to c.venueName,
@@ -72,7 +69,7 @@ class FirestoreSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
             "updatedAt" to c.updatedAt
         )
 
-        /** Firestore fields -> check-in, or null if a required field is missing or the wrong type. */
+        // Firestore fields to check-in, or null if a required field is missing
         fun fromMap(uid: String, id: String, data: Map<String, Any?>): Checkin? {
             val name = data["venueName"] as? String ?: return null
             val rating = (data["rating"] as? Number)?.toInt() ?: return null

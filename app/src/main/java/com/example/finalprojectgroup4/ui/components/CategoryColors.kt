@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 import com.example.finalprojectgroup4.data.model.Category
 
 /**
- * A background colour and the matching text/icon colour for one category.
+ * A background colour and its matching text colour for one category.
  *
  * Kind: data class. Owner: Track A (Sébastien).
  */
@@ -16,8 +16,7 @@ data class CategoryColors(
 )
 
 /**
- * Gives each category its own colour pair from our theme, so restaurants, events and
- * other places are easy to tell apart and switch correctly between light and dark.
+ * Each category's colour pair from the theme.
  *
  * Kind: @Composable extension function on Category. Owner: Track A (Sébastien).
  */

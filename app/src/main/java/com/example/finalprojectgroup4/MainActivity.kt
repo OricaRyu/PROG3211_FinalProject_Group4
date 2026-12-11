@@ -9,15 +9,13 @@ import com.example.finalprojectgroup4.navigation.AppNavigation
 import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
 
 /**
- * The app's single Activity. It applies the theme and hands control to AppNavigation;
- * every screen is a composable inside the NavHost.
+ * The app's only Activity: applies the theme and shows AppNavigation.
  *
  * Kind: class extending ComponentActivity. Owner: Track A (Sébastien).
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Shows the system splash (our logo on our background) while the app starts, then
-        // switches to the normal theme. Must be called before super.onCreate.
+        // system splash while the app starts (must run before super.onCreate)
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

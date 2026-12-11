@@ -19,8 +19,7 @@ import com.example.finalprojectgroup4.validation.Validators.MAX_RATING
 
 
 /**
- * Shows a 1 to 5 star rating: filled stars in the primary colour, empty ones in outline variant.
- * Screen readers hear one sentence ("Rated 4 out of 5") instead of five separate stars.
+ * A 1 to 5 star rating, read by TalkBack as "Rated 4 out of 5".
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */

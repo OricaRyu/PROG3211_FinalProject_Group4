@@ -5,8 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Unit tests for #48: which Spot category is suggested for a venue's Geoapify categories
- * (mapping in PROJECT_PLAN section 6). No emulator needed.
+ * Tests the category suggested for a venue's Geoapify categories.
  *
  * Kind: unit test class. Owner: Track B (Ana).
  */
@@ -32,7 +31,7 @@ class CategorySuggestionTest {
 
     @Test
     fun otherActivitiesSuggestOther() {
-        // Only activity.events_venue is an Event; a sports club or community centre is not
+        // sports club, community centre
         assertEquals(Category.OTHER, Category.suggestedFor("activity.sport_club"))
         assertEquals(Category.OTHER, Category.suggestedFor("activity"))
     }
@@ -51,14 +50,14 @@ class CategorySuggestionTest {
 
     @Test
     fun categoriesThatDontMapAreSkipped() {
-        // Geoapify can list a broader group first, e.g. building: the first one that maps decides
+        // a group that doesn't map comes first
         assertEquals(Category.RESTAURANT, Category.suggestedFor("building,building.catering,catering,catering.restaurant"))
         assertEquals(Category.EVENT, Category.suggestedFor("activity,activity.events_venue"))
     }
 
     @Test
     fun mainCategoryDecidesWhenSeveralMap() {
-        // A theatre with a cafe stays an Event; a restaurant with live music stays a Restaurant
+        // theatre with a cafe, restaurant with live music
         assertEquals(Category.EVENT, Category.suggestedFor("entertainment.culture.theatre,catering.cafe"))
         assertEquals(Category.RESTAURANT, Category.suggestedFor("catering.restaurant,entertainment"))
     }

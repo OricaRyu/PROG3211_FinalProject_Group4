@@ -13,32 +13,36 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 
-// What the search box shows under it
+/**
+ * Venue search logic: turns typed text into search results.
+ *
+ * Kind: sealed interface and top-level function. Owner: Track D (Daniel).
+ */
+// what the search box shows under it
 sealed interface VenueSearchResult {
-    // Nothing typed, or text too short
+    // nothing typed, or text too short
     data object Idle : VenueSearchResult
 
-    // Waiting to search, or searching
+    // waiting to search, or searching
     data object Searching : VenueSearchResult
 
-    // Matches; an empty list means no venues found
+    // matches; empty when none found
     data class Found(val venues: List<Venue>) : VenueSearchResult
 
-    // The search failed, with the message to show
+    // search failed, with the message to show
     data class Failed(@StringRes val message: Int) : VenueSearchResult
 }
 
-// Pause after the last keystroke before searching
+// pause after the last keystroke before searching
 internal const val SEARCH_DEBOUNCE_MS = 400L
 
-// Shortest text that is searched
+// shortest text that is searched
 internal const val SEARCH_MIN_LENGTH = 3
 
-// Logcat tag for failed searches
 private const val SEARCH_TAG = "VenueSearch"
 
-// Turns typed text into search results, one search after typing stops.
-// A new text cancels the running search; a failed search gives Failed.
+// typed text to search results; searches once typing stops,
+// and new text cancels the running search
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun Flow<String>.toVenueSearchResults(
     debounceMs: Long = SEARCH_DEBOUNCE_MS,

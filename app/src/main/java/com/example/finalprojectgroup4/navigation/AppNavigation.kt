@@ -45,39 +45,26 @@ import com.example.finalprojectgroup4.features.splash.SplashScreen
 import com.example.finalprojectgroup4.ui.theme.BarColors
 
 /**
- * The whole navigation graph: one NavHost with bottom tabs (Home, Map, Check-ins)
- * and stack screens (Splash, Login, Detail, New, Edit).
- *
- * Screens never receive the NavController. They get lambdas such as onAddCheckin,
- * and this file decides where each one goes.
- *
- * Layout: a plain Column (no Scaffold here). The NavHost fills the space and the bottom bar
- * sits under it on the three tabs. Each screen owns its own Scaffold and window insets, so
- * screens that want to draw edge-to-edge (Splash, and later the Map) can.
+ * The navigation graph: bottom tabs (Home, Map, Check-ins) and the screens opened
+ * on top (Splash, Login, Detail, New, Edit), with the bottom bar under the tabs.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
 @Composable
 fun AppNavigation(navController: NavHostController = rememberNavController()) {
-    // One AuthViewModel for the whole app: Splash, Login and logout share its signed-in state
+    // one AuthViewModel shared by Splash, Login and logout
     val authViewModel: AuthViewModel = viewModel()
 
-    // Watch the current route so the bottom bar knows which tab is selected
+    // current route, for the selected tab
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = BottomTab.entries.any { it.route == currentRoute }
 
-    // The system's status bar and navigation bar sit on top of our screens (edge-to-edge).
-    // Over our indigo bars they must be transparent with white icons; elsewhere they use the
-    // system default for the theme (dark icons in light mode, with a light scrim behind the
-    // 3-button navigation on older Android versions).
-    // Splash and Login have no top bar; Detail and the form have no bottom bar.
+    // system bars: white icons over our indigo bars, the theme's default elsewhere
     val activity = LocalActivity.current as? ComponentActivity
     val isLightTheme = BarColors.isLightTheme
 
-    // The status bar follows the screen that is fully showing. While two screens animate
-    // between each other, visibleEntries holds both, so it keeps the previous value until the
-    // animation ends instead of switching while the old screen's top bar is still on screen.
+    // the status bar changes once a screen change has finished
     val visibleEntries by navController.visibleEntries.collectAsState()
     val settledRoute = visibleEntries.singleOrNull()?.destination?.route
     var statusOverTopBar by remember { mutableStateOf(false) }
@@ -85,7 +72,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
         if (settledRoute != null) statusOverTopBar = settledRoute !in ROUTES_WITHOUT_TOP_BAR
     }
 
-    // The bottom bar appears and disappears at once, so the navigation bar follows it directly
+    // the navigation bar follows the bottom bar
     LaunchedEffect(activity, isLightTheme, statusOverTopBar, showBottomBar) {
         activity?.enableEdgeToEdge(
             statusBarStyle = if (statusOverTopBar) {
@@ -107,9 +94,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
             startDestination = Routes.SPLASH,
             modifier = Modifier
                 .weight(1f)
-                // When the bottom bar is showing, it already pads itself above the system
-                // navigation bar, so the screen above it must not add that space again.
-                // The status bar inset is never touched here; each screen handles its own.
+                // the bottom bar already leaves room for the system navigation bar
                 .then(
                     if (showBottomBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars)
                     else Modifier
@@ -118,10 +103,10 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
             composable(Routes.SPLASH) {
                 SplashScreen(
                     onFinished = {
-                        // A user who signed in earlier (Firebase remembers them) skips Login
+                        // already signed in: skip Login
                         val next = if (authViewModel.signedIn.value) Routes.HOME else Routes.LOGIN
                         navController.navigate(next) {
-                            // Remove Splash so Back does not return to it
+                            // remove Splash from Back
                             popUpTo(Routes.SPLASH) { inclusive = true }
                         }
                     }
@@ -133,7 +118,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
                     viewModel = authViewModel,
                     onLoggedIn = {
                         navController.navigate(Routes.HOME) {
-                            // Remove Login so Back from Home leaves the app instead of returning to it
+                            // remove Login from Back
                             popUpTo(Routes.LOGIN) { inclusive = true }
                         }
                     }
@@ -149,7 +134,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
                     onLogout = {
                         authViewModel.logout()
                         navController.navigate(Routes.LOGIN) {
-                            // Clear the whole back stack so Back cannot return to signed-in screens
+                            // clear Back so it can't return to signed-in screens
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
                     }
@@ -209,10 +194,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
     }
 }
 
-/**
- * The bottom navigation bar, built from the BottomTab enum.
- * Same brand colours as SpotTopBar (see BarColors); the selected tab gets a contrasting pill.
- */
+// the bottom navigation bar, one item per BottomTab
 @Composable
 private fun SpotBottomBar(
     currentRoute: String?,
@@ -232,7 +214,7 @@ private fun SpotBottomBar(
             NavigationBarItem(
                 selected = currentRoute == tab.route,
                 onClick = { onTabSelected(tab) },
-                // The label below already names the tab, so TalkBack shouldn't read it twice
+                // the label already names the tab
                 icon = { Icon(tab.icon, contentDescription = null) },
                 label = { Text(label) },
                 colors = itemColors
@@ -241,17 +223,14 @@ private fun SpotBottomBar(
     }
 }
 
-/** Screens drawn without SpotTopBar, so the status bar sits on the plain background. */
+// screens without a top bar
 private val ROUTES_WITHOUT_TOP_BAR = setOf(Routes.SPLASH, Routes.LOGIN)
 
-/** The scrims enableEdgeToEdge uses by default behind 3-button navigation on older Android. */
+// default scrims behind 3-button navigation on older Android
 private val DEFAULT_LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
 private val DEFAULT_DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
-/**
- * Standard tab switch: keeps Home at the bottom of the back stack, avoids stacking
- * duplicate copies of a tab, and restores each tab's state when you come back to it.
- */
+// switches tab, keeping each tab's state
 private fun NavHostController.navigateToTab(route: String) {
     navigate(route) {
         popUpTo(Routes.HOME) { saveState = true }
@@ -260,11 +239,7 @@ private fun NavHostController.navigateToTab(route: String) {
     }
 }
 
-/**
- * Opens a check-in's Detail screen, but only while the screen it's tapped from is fully
- * showing (RESUMED). A quick double tap would otherwise push two Detail screens, so Back
- * (or Delete) would land on a second copy instead of returning to the list.
- */
+// opens a check-in's Detail; ignores a double tap
 private fun NavHostController.openDetail(from: NavBackStackEntry, checkinId: String) {
     if (from.lifecycle.currentState == Lifecycle.State.RESUMED) {
         navigate(Routes.detail(checkinId))

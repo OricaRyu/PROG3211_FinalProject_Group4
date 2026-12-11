@@ -9,7 +9,11 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Turns a Geoapify [Venue] into what Home draws, with its distance from the given point. */
+/**
+ * Turns a Geoapify venue into a Home item, with its distance.
+ *
+ * Kind: top-level functions. Owner: Track D (Daniel).
+ */
 fun Venue.toNearbyItem(fromLatitude: Double, fromLongitude: Double) = NearbyVenueItem(
     id = placeId,
     name = name,
@@ -17,13 +21,10 @@ fun Venue.toNearbyItem(fromLatitude: Double, fromLongitude: Double) = NearbyVenu
     distanceMeters = distanceMeters(fromLatitude, fromLongitude, latitude, longitude)
 )
 
-/**
- * Geoapify categories look like "catering.restaurant" or "entertainment.culture".
- * Uses the shared mapping (#48), so Home and the New check-in form always agree.
- */
+// Geoapify categories (e.g. "catering.restaurant") to a Spot category
 internal fun geoapifyCategory(raw: String): Category = Category.suggestedFor(raw)
 
-/** Straight-line distance in metres (haversine formula). */
+// straight-line distance in metres
 internal fun distanceMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Int {
     val earthRadius = 6_371_000.0
     val dLat = Math.toRadians(lat2 - lat1)

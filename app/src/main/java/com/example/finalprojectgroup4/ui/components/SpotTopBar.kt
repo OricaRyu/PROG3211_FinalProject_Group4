@@ -13,10 +13,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.finalprojectgroup4.ui.theme.BarColors
 
 /**
- * The top app bar used by every screen, so titles and back/close buttons look the same everywhere.
- *
- * @param navigationIcon optional icon on the left (back arrow or close X); null shows nothing
- * @param actions optional icon buttons on the right (Edit, Delete, Log out...)
+ * The top app bar used by every screen.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -25,10 +22,10 @@ import com.example.finalprojectgroup4.ui.theme.BarColors
 fun SpotTopBar(
     title: String,
     modifier: Modifier = Modifier,
-    navigationIcon: ImageVector? = null,
+    navigationIcon: ImageVector? = null, // back arrow or close X; null = none
     navigationContentDescription: String? = null,
     onNavigationClick: () -> Unit = {},
-    actions: @Composable RowScope.() -> Unit = {}
+    actions: @Composable RowScope.() -> Unit = {} // buttons on the right
 ) {
     TopAppBar(
         title = { Text(title) },
@@ -41,8 +38,7 @@ fun SpotTopBar(
             }
         },
         actions = actions,
-        // Brand-coloured bar, same colours as the bottom bar (see BarColors),
-        // so both stand apart from the screen content
+        // same colours as the bottom bar
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = BarColors.container,
             scrolledContainerColor = BarColors.container,

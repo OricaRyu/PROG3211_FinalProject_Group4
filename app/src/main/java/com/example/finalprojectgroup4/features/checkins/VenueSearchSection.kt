@@ -25,8 +25,7 @@ import com.example.finalprojectgroup4.ui.components.GeoapifyAttribution
 import com.example.finalprojectgroup4.ui.theme.Spacing
 
 /**
- * Search box with the matching venues under it. Gets its own ViewModel.
- * [onVenueSelected] is called when a result is tapped; the box is then emptied.
+ * Search box with the matching venues under it. Tapping a result picks it and empties the box.
  *
  * Kind: @Composable function. Owner: Track D (Daniel).
  */
@@ -44,13 +43,13 @@ fun VenueSearchSection(
         onQueryChange = viewModel::onQueryChange,
         onVenueSelected = { venue ->
             onVenueSelected(venue)
-            viewModel.clear() // the venue now lives in the form's own fields
+            viewModel.clear()
         },
         modifier = modifier
     )
 }
 
-/** Draws the search box and its results from state. No ViewModel. */
+// draws the search box and its results
 @Composable
 fun VenueSearchContent(
     query: String,
@@ -104,6 +103,7 @@ fun VenueSearchContent(
 }
 
 @Composable
+// one result: name and address
 private fun VenueRow(venue: Venue, onClick: () -> Unit) {
     Column(
         Modifier

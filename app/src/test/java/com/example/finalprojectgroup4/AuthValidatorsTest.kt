@@ -6,8 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Unit tests for the login validators (email format, password not empty).
- * They run on the computer, no emulator needed.
+ * Tests the Login validators (email format, password not empty).
  *
  * Kind: unit test class. Owner: Track C (Vraj).
  */

@@ -9,8 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Unit tests for the check-in validators. They run on the computer, no emulator needed.
- * They use the Validators constants, so they still pass if a limit changes.
+ * Tests the check-in form validators.
  *
  * Kind: unit test class. Owner: Track B (Ana).
  */
@@ -62,7 +61,7 @@ class ValidatorsTest {
 
     @Test
     fun errorsCarryTheLimitsForTheMessage() {
-        // The message placeholders get the real limits, not numbers typed into strings.xml
+        // messages get the real limits
         assertEquals(listOf(MIN_RATING, MAX_RATING), (Validators.validateRating(0) as ValidationResult.Error).formatArgs)
         assertEquals(listOf(MAX_NOTE_LENGTH), (Validators.validateNote("a".repeat(MAX_NOTE_LENGTH + 1)) as ValidationResult.Error).formatArgs)
     }
