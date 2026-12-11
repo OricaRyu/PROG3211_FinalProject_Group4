@@ -1,6 +1,8 @@
 package com.example.finalprojectgroup4.features.map
 
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,9 +40,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.location.GeoPoint
+import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.data.model.Category
 import com.example.finalprojectgroup4.ui.components.CategoryChips
 import com.example.finalprojectgroup4.ui.components.GeoapifyAttribution
+import com.example.finalprojectgroup4.ui.components.LocationPermissionMessage
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.VenuesError
 import com.example.finalprojectgroup4.ui.components.labelRes
@@ -76,6 +80,11 @@ fun MapScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    // load venues whatever the user answers; still denied shows the message again
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { viewModel.onAllowLocationResult() }
+
     // Coming back after a failed load, or after location was allowed, reloads venues
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
 
@@ -85,6 +94,7 @@ fun MapScreen(
         onSelectPin = viewModel::selectPin,
         onClearSelection = viewModel::clearSelection,
         onRetryVenues = viewModel::loadVenues,
+        onAllowLocation = { permissionLauncher.launch(LocationProvider.PERMISSIONS) },
         onCameraMoved = viewModel::onCameraMoved,
         onCheckinClick = onCheckinClick,
         onVenueCheckIn = onVenueCheckIn,
@@ -105,6 +115,7 @@ fun MapContent(
     onSelectPin: (MapPin) -> Unit,
     onClearSelection: () -> Unit,
     onRetryVenues: () -> Unit,
+    onAllowLocation: () -> Unit,
     onCameraMoved: () -> Unit,
     onCheckinClick: (String) -> Unit,
     onVenueCheckIn: (String) -> Unit,
@@ -144,6 +155,13 @@ fun MapContent(
             )
             if (uiState.isLoadingVenues) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+            if (uiState.needsLocationPermission) {
+                LocationPermissionMessage(
+                    onAllowLocation = onAllowLocation,
+                    stillDenied = uiState.locationStillDenied,
+                    modifier = Modifier.padding(horizontal = Spacing.ScreenPadding, vertical = Spacing.SmallGap)
+                )
             }
             uiState.venuesErrorMessage?.let { message ->
                 VenuesError(
@@ -274,7 +292,7 @@ private fun MapContentPreview() {
     FinalProjectGroup4Theme {
         MapContent(
             uiState = MapUiState(pins = previewPins, selectedPin = previewPins[1]),
-            onSelectCategory = {}, onSelectPin = {}, onClearSelection = {}, onRetryVenues = {},
+            onSelectCategory = {}, onSelectPin = {}, onClearSelection = {}, onRetryVenues = {}, onAllowLocation = {},
             onCameraMoved = {}, onCheckinClick = {}, onVenueCheckIn = {}
         )
     }
@@ -286,7 +304,19 @@ private fun MapContentErrorPreview() {
     FinalProjectGroup4Theme {
         MapContent(
             uiState = MapUiState(venuesErrorMessage = R.string.error_venues_no_network),
-            onSelectCategory = {}, onSelectPin = {}, onClearSelection = {}, onRetryVenues = {},
+            onSelectCategory = {}, onSelectPin = {}, onClearSelection = {}, onRetryVenues = {}, onAllowLocation = {},
+            onCameraMoved = {}, onCheckinClick = {}, onVenueCheckIn = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MapContentNoLocationPreview() {
+    FinalProjectGroup4Theme {
+        MapContent(
+            uiState = MapUiState(pins = previewPins.filter { it.isCheckin }, needsLocationPermission = true),
+            onSelectCategory = {}, onSelectPin = {}, onClearSelection = {}, onRetryVenues = {}, onAllowLocation = {},
             onCameraMoved = {}, onCheckinClick = {}, onVenueCheckIn = {}
         )
     }

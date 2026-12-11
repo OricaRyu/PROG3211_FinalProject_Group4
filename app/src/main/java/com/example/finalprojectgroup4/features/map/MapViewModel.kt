@@ -23,7 +23,8 @@ import kotlinx.coroutines.launch
 /**
  * Pins, selected pin and category filter for the map.
  * Check-in pins come from CheckinRepository; venue pins from Geoapify around the user's
- * location, or the fallback point. The Map doesn't ask for location permission: Home does.
+ * location, or the fallback point when location is off. Without location permission no venues
+ * are loaded and the Map asks for permission instead.
  *
  * Kind: class extending AndroidViewModel. Owner: Track D (Daniel).
  */
@@ -48,11 +49,26 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         loadVenues()
     }
 
-    /** Loads venues around the user. Also used by the Retry button. */
+    /** Loads venues around the user. Also used by the Retry button and the permission result. */
     fun loadVenues() {
+        if (!locationProvider.hasPermission()) {
+            loadJob?.cancel()
+            venues.value = emptyList()
+            loadState.update {
+                it.copy(isLoadingVenues = false, venuesErrorMessage = null, needsLocationPermission = true)
+            }
+            return
+        }
         if (loadJob?.isActive == true) return
         loadJob = viewModelScope.launch {
-            loadState.update { it.copy(isLoadingVenues = true, venuesErrorMessage = null) }
+            loadState.update {
+                it.copy(
+                    isLoadingVenues = true,
+                    venuesErrorMessage = null,
+                    needsLocationPermission = false,
+                    locationStillDenied = false
+                )
+            }
             try {
                 val result = locationProvider.currentOrFallback()
                 loadedFromFallback = result.isFallback
@@ -76,10 +92,18 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Map came back to the foreground: reload after a failed load, or if the last load used the fallback but location is now allowed. */
+    // result of the dialog opened by the Allow location button
+    fun onAllowLocationResult() {
+        loadVenues()
+        loadState.update { it.copy(locationStillDenied = !locationProvider.hasPermission()) }
+    }
+
+    /** Map came back to the foreground: reload after a failure, a fallback load, or a permission change. */
     fun onResume() {
-        val failed = loadState.value.venuesErrorMessage != null
-        if (failed || (loadedFromFallback && locationProvider.hasPermission())) loadVenues()
+        val state = loadState.value
+        val failed = state.venuesErrorMessage != null
+        val permissionChanged = state.needsLocationPermission == locationProvider.hasPermission()
+        if (failed || loadedFromFallback || permissionChanged) loadVenues()
     }
 
     /** Called once the camera has moved to cameraTarget. */

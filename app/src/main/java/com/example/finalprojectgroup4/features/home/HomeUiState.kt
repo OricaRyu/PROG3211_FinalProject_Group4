@@ -17,7 +17,11 @@ data class HomeUiState(
     /** True while nearby venues are being fetched. */
     val isLoadingVenues: Boolean = false,
     /** Message for the last failed venue request (shown with Retry), or null when it worked. */
-    @StringRes val venuesErrorMessage: Int? = null
+    @StringRes val venuesErrorMessage: Int? = null,
+    // true when location isn't allowed: Home asks for it instead of showing venues
+    val needsLocationPermission: Boolean = false,
+    // true when Allow location was tapped and location is still not allowed
+    val locationStillDenied: Boolean = false
 )
 
 /**

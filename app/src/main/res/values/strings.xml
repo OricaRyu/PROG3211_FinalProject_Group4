@@ -38,6 +38,9 @@
     <string name="home_no_nearby">No venues found nearby.</string>
     <string name="home_no_checkins">No check-ins yet. Tap + to add your first one.</string>
     <string name="action_check_in">Check in</string>
+    <string name="location_permission_needed">Allow location to see venues near you.</string>
+    <string name="location_permission_still_denied">Location is still not allowed. Allow it for this app in your phone\'s Settings.</string>
+    <string name="action_allow_location">Allow location</string>
 
     <!-- Sync status -->
     <string name="status_synced">Synced</string>
@@ -54,6 +57,7 @@
     <string name="search_venues_hint">Type at least 3 letters</string>
     <string name="search_venues_searching">Searching…</string>
     <string name="search_venues_empty">No venues found.</string>
+    <string name="search_venues_needs_location">Allow location to search venues near you.</string>
     <string name="venue_from_search">Location added from search</string>
     <string name="error_venues_no_network">Couldn\'t connect. Check your internet connection and try again.</string>
     <string name="error_venues_api">The venue service isn\'t responding. Try again.</string>
