@@ -25,8 +25,7 @@ import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Category
 
 /**
- * One check-in row: venue, category, note preview and date. Used on Home and the Check-ins list.
- * Takes plain values instead of a model class, so any screen can use it.
+ * One check-in row: venue, category, note and date. Used on Home and the Check-ins list.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -45,7 +44,7 @@ fun CheckinCard(
     val subtitle = if (note.isBlank()) categoryLabel
     else stringResource(R.string.format_subtitle, categoryLabel, note)
 
-    // Short date such as "Nov 8", in the order the phone's language expects
+    // short date such as "Nov 8"
     val dateText = formatShortDate(createdAt)
 
     OutlinedCard(
@@ -61,9 +60,7 @@ fun CheckinCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Avatar: the venue's first letter on its category colour.
-            // Decorative only: hidden from screen readers so they don't read the letter
-            // before the venue name.
+            // the venue's first letter on its category colour (hidden from TalkBack)
             Box(
                 modifier = Modifier
                     .size(40.dp)

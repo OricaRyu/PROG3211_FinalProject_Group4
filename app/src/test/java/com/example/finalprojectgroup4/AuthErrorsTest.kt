@@ -9,8 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Unit tests for the mapping from Firebase sign-in exceptions to Login error messages.
- * They run on the computer, no emulator needed.
+ * Tests the Login error message for each Firebase sign-in error.
  *
  * Kind: unit test class. Owner: Track C (Vraj).
  */

@@ -6,6 +6,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
+/**
+ * Tests which location providers each permission allows.
+ *
+ * Kind: unit test class. Owner: Track D (Daniel).
+ */
 class LocationProviderTest {
 
     @Test

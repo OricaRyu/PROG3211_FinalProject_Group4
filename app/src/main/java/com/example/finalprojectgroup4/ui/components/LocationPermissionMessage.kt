@@ -34,7 +34,7 @@ fun LocationPermissionMessage(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        // shown after the user tapped Allow location and location is still not allowed
+        // Allow location tapped, still not allowed
         if (stillDenied) {
             Text(
                 text = stringResource(R.string.location_permission_still_denied),

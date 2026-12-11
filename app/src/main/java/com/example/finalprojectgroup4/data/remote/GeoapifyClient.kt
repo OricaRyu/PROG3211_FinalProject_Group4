@@ -11,17 +11,14 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * Calls the Geoapify Places REST API and parses the JSON into [Venue] objects.
- * The key comes from BuildConfig (secret.properties), never from source code.
+ * Calls the Geoapify API and turns the JSON into Venues.
  *
  * Kind: class. Owner: Track D (Daniel).
  */
+// key from secret.properties
 class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) {
 
-    /**
-     * Restaurants within [radiusMeters] of the given point.
-     * Throws an Exception on network, HTTP (401 = bad key) or parsing errors.
-     */
+    // restaurants near the point; throws on network, HTTP or JSON errors
     suspend fun nearbyVenues(
         latitude: Double,
         longitude: Double,
@@ -39,8 +36,8 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
         parseVenues(getJson(url))
     }
 
-     // Venues matching [text] (Geoapify autocomplete), closest to the point first; [radiusMeters] limits
-     // the distance, null only biases the ranking. Throws on network, HTTP or parsing errors.
+    // venues matching the text, closest first; null radius = no distance limit
+    // throws on network, HTTP or JSON errors
     suspend fun searchVenues(
         text: String,
         latitude: Double,
@@ -54,14 +51,14 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 "&type=amenity" +
                 (if (radiusMeters != null) "&filter=circle:$longitude,$latitude,$radiusMeters" else "") +
                 "&bias=proximity:$longitude,$latitude" +
-                // Ask for extra: parseVenues drops unnamed features, then we cut back to [limit]
+                // asks for extra, since unnamed results are dropped
                 "&limit=${limit * 2}" +
                 "&apiKey=$apiKey"
         )
         parseVenues(getJson(url), preferAddressLine2 = true).take(limit)
     }
 
-    // Street address at the point (Geoapify reverse geocoding), or null if none. Throws like the others.
+    // street address at the point, or null; throws on errors
     suspend fun addressAt(latitude: Double, longitude: Double): String? = withContext(Dispatchers.IO) {
         val url = URL(
             "https://api.geoapify.com/v1/geocode/reverse" +
@@ -72,7 +69,7 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
         parseAddress(getJson(url))
     }
 
-    // GET the URL and return the body; throws on any HTTP status other than 200.
+    // downloads the URL; throws on any status other than 200
     private fun getJson(url: URL): String {
         val connection = url.openConnection() as HttpURLConnection
         try {
@@ -88,19 +85,17 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 }
                 error("HTTP $code ${reason.orEmpty().take(120)}")
             }
-            // not handled: a Wi-Fi sign-in page returns HTML with 200, which fails as bad JSON
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
         }
     }
 
-    // Maps Geoapify JSON to Venues, skipping features with missing fields.
-    // preferAddressLine2: use the address without the venue name (search); else the full "formatted" one.
+    // Geoapify JSON to Venues, skipping results with missing fields
+    // preferAddressLine2: address without the venue name (search results)
     internal fun parseVenues(json: String, preferAddressLine2: Boolean = false): List<Venue> {
         val features = JSONObject(json).optJSONArray("features") ?: return emptyList()
         return (0 until features.length()).mapNotNull { i ->
-            // optJSONObject returns null for a null / non-object entry instead of throwing
             val props = features.optJSONObject(i)?.optJSONObject("properties") ?: return@mapNotNull null
             val name = props.stringOrEmpty("name")
             val id = props.stringOrEmpty("place_id")
@@ -117,9 +112,7 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 } else {
                     props.stringOrEmpty("formatted")
                 },
-                // Places results have a "categories" list; autocomplete (search) results have one
-                // "category" instead. Keep all of them, comma-separated ("catering,catering.restaurant"),
-                // so Category.suggestedFor can find the relevant one wherever it is (#48)
+                // all categories, comma-separated (nearby results have a list, search results one)
                 category = props.optJSONArray("categories")?.let { categories ->
                     (0 until categories.length())
                         .filterNot { categories.isNull(it) }
@@ -129,7 +122,7 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
         }
     }
 
-    // "220 Yonge Street, Toronto" from the first result; the full address if those parts are missing
+    // short address like "220 Yonge Street, Toronto", else the full one
     internal fun parseAddress(json: String): String? {
         val props = JSONObject(json).optJSONArray("features")
             ?.optJSONObject(0)?.optJSONObject("properties") ?: return null
@@ -139,7 +132,7 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
         return short.ifBlank { props.stringOrEmpty("formatted") }.ifBlank { null }
     }
 
-    // On Android, optString returns the text "null" for a JSON null, so check isNull first
+    // empty for a missing or null value (optString would give "null")
     private fun JSONObject.stringOrEmpty(key: String): String =
         if (isNull(key)) "" else optString(key)
 }

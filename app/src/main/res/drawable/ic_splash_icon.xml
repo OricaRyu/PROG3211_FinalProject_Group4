@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    System splash icon: the same artwork as ic_spot_logo, drawn at 2x in the middle of the
-    288dp splash icon area (inside the 192dp safe circle). The Compose SplashScreen draws
-    ic_spot_logo at 144dp in the same spot, so the hand-off from system splash to ours is seamless.
--->
+<!-- System splash icon: the Spot logo at 2x (144dp), same place as on SplashScreen. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="288dp"
     android:height="288dp"

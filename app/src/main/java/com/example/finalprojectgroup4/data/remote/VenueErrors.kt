@@ -5,7 +5,7 @@ import com.example.finalprojectgroup4.R
 import java.io.IOException
 
 /**
- * Turns a failed Geoapify call into the strings.xml message to show.
+ * Turns a failed Geoapify call into the message to show.
  *
  * Kind: top-level function. Owner: Track D (Daniel).
  */

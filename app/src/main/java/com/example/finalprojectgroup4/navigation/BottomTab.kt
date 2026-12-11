@@ -9,8 +9,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.finalprojectgroup4.R
 
 /**
- * The bottom navigation bar's tabs. Each tab carries its route, label and icon,
- * so the bar can be built by looping over BottomTab.entries.
+ * The bottom navigation bar's tabs, each with its route, label and icon.
  *
  * Kind: enum class. Owner: Track A (Sébastien).
  */

@@ -24,12 +24,6 @@ import kotlinx.coroutines.withContext
 /**
  * State and logic for the New / Edit check-in form.
  *
- * New or Edit comes from the route: "edit/{id}" puts the id in the SavedStateHandle,
- * "new" has none. On Edit, the check-in is loaded once and its fields fill the form.
- * On New check-in, picking a venue from the search fills the venue name, address,
- * place id and position, so the check-in can be shown on the map.
- * It is an AndroidViewModel because CheckinRepository needs the app's Context to open the database.
- *
  * Kind: class extending AndroidViewModel. Owner: Track B (Ana).
  */
 class CheckinViewModel(
@@ -39,14 +33,13 @@ class CheckinViewModel(
 
     private val repository = CheckinRepository.getInstance(application)
 
-    // null on New check-in, the check-in's id on Edit
+    // null on New, the check-in's id on Edit (from the route)
     private val checkinId: String? = savedStateHandle[Routes.ARG_ID]
 
-    // The check-in being edited, kept so the fields the form doesn't show
-    // (venue id, map position, created date) are saved unchanged
+    // the check-in being edited; fields the form doesn't show are saved unchanged
     private var original: Checkin? = null
 
-    // true when the user had already typed something before Android killed the app
+    // true when a draft was saved before Android closed the app
     private val hasDraft: Boolean = savedStateHandle[KEY_HAS_DRAFT] ?: false
 
     private val _uiState = MutableStateFlow(
@@ -56,10 +49,10 @@ class CheckinViewModel(
 
     private val _isSaved = MutableStateFlow(false)
 
-    /** Becomes true once Room has confirmed the save. The screen closes when it sees it. */
+    // the screen closes when this turns true
     val isSaved: StateFlow<Boolean> = _isSaved.asStateFlow()
 
-    /** What a save attempt ended with (a database error is caught separately). */
+    // how a save ended: saved, or the check-in is gone
     private enum class SaveResult { SAVED, GONE }
 
     init {
@@ -68,11 +61,7 @@ class CheckinViewModel(
 
     // ---------- Loading (Edit only) ----------
 
-    /**
-     * Reads the check-in once. A database error shows Retry; a missing check-in shows
-     * "no longer exists". If a draft was restored, the user's unsaved changes are kept
-     * instead of being replaced by the database copy.
-     */
+    // reads the check-in to edit and fills the form (a restored draft is kept)
     private fun load(id: String) {
         viewModelScope.launch {
             val result = runCatching { repository.getById(id) }
@@ -106,7 +95,7 @@ class CheckinViewModel(
         }
     }
 
-    /** Retry button after a load error. */
+    // Retry tapped after a load error
     fun retryLoad() {
         val id = checkinId ?: return
         if (_uiState.value.isLoading) return
@@ -115,8 +104,7 @@ class CheckinViewModel(
     }
 
     // ---------- Field changes ----------
-    // Each one clears that field's old error and the "Couldn't save" message,
-    // so it doesn't look like the new input is the problem, then saves the draft.
+    // one function per form field
 
     fun onVenueNameChange(value: String) =
         change { it.withVenueName(value) }
@@ -136,18 +124,16 @@ class CheckinViewModel(
     fun onVenueSelected(venue: Venue) =
         change { it.withVenue(venue) }
 
-    // Applies a field change, clears saveFailed, and keeps the draft in the SavedStateHandle
+    // applies a field change, hides "Couldn't save" and saves the draft
     private fun change(edit: (CheckinUiState) -> CheckinUiState) {
         _uiState.update { edit(it).copy(saveFailed = false) }
         saveDraft(_uiState.value)
     }
 
-
-
-    // Validates every field; saves only when all of them pass
+    // checks every field; saves only when all of them pass
     fun save() {
         val form = _uiState.value
-        // Ignore taps while loading, while a save runs, or after it finished
+        // ignore taps while loading, while saving, or after saving
         if (form.isLoading || form.loadFailed || form.notFound || form.isSaving || _isSaved.value) return
 
         val venueError = Validators.validateVenue(form.venueName).errorOrNull()
@@ -163,22 +149,21 @@ class CheckinViewModel(
 
         _uiState.update { it.copy(isSaving = true, saveFailed = false) }
         viewModelScope.launch {
-            // NonCancellable: closing the screen can't cut the write-off halfway.
-            // A database error is logged and counts as "not saved" instead of crashing.
+            // finishes even if the screen closes; a database error counts as not saved
             val result = runCatching { withContext(NonCancellable) { write(form) } }
                 .onFailure { e -> if (BuildConfig.DEBUG) Log.e(TAG, "Saving check-in failed", e) }
                 .getOrNull()
 
             when (result) {
-                SaveResult.SAVED -> _isSaved.value = true // close only once Room confirms
-                // Not an error: the check-in was deleted (or isn't this user's) while the form was open
+                SaveResult.SAVED -> _isSaved.value = true // close the form
+                // deleted while the form was open
                 SaveResult.GONE -> _uiState.update { it.copy(isSaving = false, notFound = true) }
                 null -> _uiState.update { it.copy(isSaving = false, saveFailed = true) }
             }
         }
     }
 
-    /** Creates or updates the check-in. Empty optional fields are saved as null. */
+    // creates or updates the check-in; empty optional fields become null
     private suspend fun write(form: CheckinUiState): SaveResult {
         val venueName = form.venueName.trim()
         val address = form.address.trim().ifEmpty { null }
@@ -199,7 +184,7 @@ class CheckinViewModel(
             return SaveResult.SAVED
         }
 
-        // update() returns false on purpose when the row is missing, deleted or not this user's
+        // false when the check-in is missing, deleted or not the user's
         val changed = repository.update(
             editing.copy(
                 venueName = venueName,
@@ -215,8 +200,9 @@ class CheckinViewModel(
         return if (changed) SaveResult.SAVED else SaveResult.GONE
     }
 
-    // ---------- Draft (survives Android killing the app) ----------
+    // ---------- Draft (kept if Android closes the app) ----------
 
+    // saves the form fields in the SavedStateHandle
     private fun saveDraft(state: CheckinUiState) {
         savedStateHandle[KEY_HAS_DRAFT] = true
         savedStateHandle[KEY_VENUE] = state.venueName
@@ -234,7 +220,7 @@ class CheckinViewModel(
         savedStateHandle[KEY_CATEGORY_CHOSEN] = state.categoryChosenByUser
     }
 
-    /** Puts a saved draft's fields into [base], or returns [base] unchanged when there is none. */
+    // fills base from the saved draft, if there is one
     private fun restoreDraft(base: CheckinUiState): CheckinUiState {
         if (!hasDraft) return base
         val note: String = savedStateHandle[KEY_NOTE] ?: ""
@@ -247,10 +233,10 @@ class CheckinViewModel(
             rating = savedStateHandle[KEY_RATING] ?: 0,
             note = note,
             noteError = Validators.validateNote(note).errorOrNull()
-        ).withVenueName(venueName) // sets the name and links it to the picked venue if they match
+        ).withVenueName(venueName) // links back to the picked venue if the name matches
     }
 
-    /** The picked venue saved in the draft, or null if there was none. */
+    // the picked venue saved in the draft, or null
     private fun restorePickedVenue(): Venue? {
         val id: String = savedStateHandle[KEY_PICKED_ID] ?: return null
         return Venue(
@@ -263,11 +249,7 @@ class CheckinViewModel(
         )
     }
 
-    /**
-     * On Edit, the saved check-in's venue becomes the picked venue, so clearing the Venue field
-     * and typing the same name again links it back instead of losing its position.
-     * null when the check-in's venue was typed by hand.
-     */
+    // the saved check-in's venue as a picked venue (Edit); null when typed by hand
     private fun Checkin.toPickedVenue(): Venue? {
         val id = venueId ?: return null
         return Venue(
@@ -276,11 +258,11 @@ class CheckinViewModel(
             address = address.orEmpty(),
             latitude = latitude,
             longitude = longitude,
-            category = "" // not stored with the check-in, and only needed when picking from search
+            category = "" // not stored with the check-in
         )
     }
 
-    /** Success -> null, Error -> the error itself. */
+    // the error, or null on success
     private fun ValidationResult.errorOrNull(): ValidationResult.Error? = this as? ValidationResult.Error
 
     private companion object {

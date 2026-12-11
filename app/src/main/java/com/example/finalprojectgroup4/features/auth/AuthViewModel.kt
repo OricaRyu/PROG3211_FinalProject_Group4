@@ -13,14 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * Login state and Firebase Auth: sign in, sign out, and whether someone is signed in.
- *
- * One instance is shared by the whole app (AppNavigation creates it at the top), so Splash,
- * Login and Home's logout button all see the same signed-in state. Users are created by hand
- * in the Firebase console; there is no sign-up.
- *
- * Firebase keeps the session on the device, so [signedIn] is already true on the next launch
- * and Splash can skip Login.
+ * Signs in and out with Firebase Auth and knows who is signed in. Shared by the whole app.
  *
  * Kind: class extending AndroidViewModel. Owner: Track C (Vraj).
  */
@@ -32,55 +25,46 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(LoginUiState())
 
-    /** What the Login screen shows. */
+    // what the Login screen shows
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     private val _signedIn = MutableStateFlow(auth.currentUser != null)
 
-    /** True while a user is signed in. Splash and Login navigate by it. */
+    // true while a user is signed in
     val signedIn: StateFlow<Boolean> = _signedIn.asStateFlow()
 
-    // Firebase calls this on every sign-in, sign-out and token problem (for example the account
-    // being disabled in the console), and once right after it is registered.
+    // called by Firebase on every sign-in and sign-out
     private val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
         applyUser(firebaseAuth.currentUser?.uid)
     }
 
     init {
-        // Set the repository's user before any screen reads check-ins, not only when
-        // the listener fires a moment later
+        // set the user before any screen reads check-ins
         applyUser(auth.currentUser?.uid)
         auth.addAuthStateListener(authListener)
     }
 
-    /**
-     * Single place where "who is signed in" changes: updates [signedIn] and tells the check-in
-     * repository whose rows to read and write (#28). After sign-out it goes back to the
-     * placeholder id, which owns no rows, so one user's check-ins never show for another.
-     */
+    // switches the signed-in user for the screens, the check-ins and the sync
     private fun applyUser(uid: String?) {
         _signedIn.value = uid != null
         checkinRepository.setUser(uid ?: CheckinRepository.LOCAL_USER_ID)
-        syncManager.setUser(uid) // starts the Firestore sync (#40 to #44), or stops it after logout
+        syncManager.setUser(uid) // starts the sync, or stops it after logout
     }
 
-    /** Typing in the email field. Clears the old errors, which no longer describe the text. */
+    // email typed: clears the old errors
     fun onEmailChange(email: String) {
         _uiState.update { it.copy(email = email, emailError = null, signInError = null) }
     }
 
-    /** Typing in the password field. Clears the old errors. */
+    // password typed: clears the old errors
     fun onPasswordChange(password: String) {
         _uiState.update { it.copy(password = password, passwordError = null, signInError = null) }
     }
 
-    /**
-     * Log in was tapped. Checks both fields first and shows each error under its field;
-     * only valid input is sent to Firebase.
-     */
+    // Log in tapped: checks both fields, then signs in with Firebase
     fun signIn() {
         val state = _uiState.value
-        if (state.isLoading) return // a second tap while Firebase is still answering
+        if (state.isLoading) return // already signing in
 
         val emailError = Validators.validateEmail(state.email) as? ValidationResult.Error
         val passwordError = Validators.validatePassword(state.password) as? ValidationResult.Error
@@ -93,7 +77,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         auth.signInWithEmailAndPassword(state.email.trim(), state.password)
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) {
-                    // Clear the form so the password is not kept in memory or shown after a later logout
+                    // clear the form, password included
                     _uiState.value = LoginUiState()
                     applyUser(auth.currentUser?.uid)
                 } else {
@@ -104,10 +88,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             }
     }
 
-    /**
-     * Signs out and empties the form. [signedIn] flips to false right away (not when Firebase's
-     * listener fires a moment later), so Login is never shown while still counted as signed in.
-     */
+    // signs out and empties the form
     fun logout() {
         auth.signOut()
         applyUser(null)

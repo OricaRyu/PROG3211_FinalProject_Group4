@@ -10,6 +10,12 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
+/**
+ * The app's Material theme: light and dark colour schemes and fonts.
+ *
+ * Kind: @Composable functions and top-level vals. Owner: Track A (Sébastien).
+ */
+// light theme colours
 val lightScheme = lightColorScheme(
     primary = primaryLight,
     onPrimary = onPrimaryLight,
@@ -48,6 +54,7 @@ val lightScheme = lightColorScheme(
     surfaceContainerHighest = surfaceContainerHighestLight,
 )
 
+// dark theme colours
 val darkScheme = darkColorScheme(
     primary = primaryDark,
     onPrimary = onPrimaryDark,
@@ -86,11 +93,11 @@ val darkScheme = darkColorScheme(
     surfaceContainerHighest = surfaceContainerHighestDark,
 )
 
+// applies the colours and fonts; follows the phone's dark mode
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = false, // must be set to false for dark theme to work
+    dynamicColor: Boolean = false, // wallpaper colours (Android 12+); off
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
@@ -110,6 +117,7 @@ fun AppTheme(
     )
 }
 
+// the theme every screen uses
 @Composable
 fun FinalProjectGroup4Theme(
     darkTheme: Boolean = isSystemInDarkTheme(),

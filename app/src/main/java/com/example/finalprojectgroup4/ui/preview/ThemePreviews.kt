@@ -4,8 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.ui.tooling.preview.Preview
 
 /**
- * Shows a preview twice, in the light and the dark theme, so every screen state is checked in both.
- * Use it instead of @Preview on screen previews.
+ * Shows a preview in both the light and the dark theme.
  *
  * Kind: annotation class. Owner: Track A (Sébastien).
  */

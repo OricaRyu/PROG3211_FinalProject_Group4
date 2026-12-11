@@ -11,5 +11,5 @@ data class Venue(
     val address: String,
     val latitude: Double,
     val longitude: Double,
-    val category: String
+    val category: String // Geoapify categories, comma-separated
 )

@@ -22,9 +22,6 @@ import kotlinx.coroutines.launch
 
 /**
  * Pins, selected pin and category filter for the map.
- * Check-in pins come from CheckinRepository; venue pins from Geoapify around the user's
- * location, or the fallback point when location is off. Without location permission no venues
- * are loaded and the Map asks for permission instead.
  *
  * Kind: class extending AndroidViewModel. Owner: Track D (Daniel).
  */
@@ -49,7 +46,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         loadVenues()
     }
 
-    /** Loads venues around the user. Also used by the Retry button and the permission result. */
+    // loads venues around the user (also Retry and the permission result)
     fun loadVenues() {
         if (!locationProvider.hasPermission()) {
             loadJob?.cancel()
@@ -72,7 +69,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val result = locationProvider.currentOrFallback()
                 loadedFromFallback = result.isFallback
-                // camera moves only to a new point, so a reload at the same place keeps pan and zoom
+                // the camera moves only to a new point
                 loadState.update {
                     it.copy(
                         center = result.point,
@@ -98,7 +95,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         loadState.update { it.copy(locationStillDenied = !locationProvider.hasPermission()) }
     }
 
-    /** Map came back to the foreground: reload after a failure, a fallback load, or a permission change. */
+    // Map is back on screen: reloads if needed
     fun onResume() {
         val state = loadState.value
         val failed = state.venuesErrorMessage != null
@@ -106,22 +103,22 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         if (failed || loadedFromFallback || permissionChanged) loadVenues()
     }
 
-    /** Called once the camera has moved to cameraTarget. */
+    // the camera has moved to cameraTarget
     fun onCameraMoved() {
         loadState.update { it.copy(cameraTarget = null) }
     }
 
-    /** Called when a filter chip is tapped. null selects "All". */
+    // filter chip tapped; null = All
     fun selectCategory(category: Category?) {
         selectedCategory.value = category
     }
 
-    /** Called when a pin is tapped. */
+    // pin tapped
     fun selectPin(pin: MapPin) {
         selectedPinId.value = pin.id
     }
 
-    /** Called when the map itself is tapped. */
+    // map tapped: closes the card
     fun clearSelection() {
         selectedPinId.value = null
     }

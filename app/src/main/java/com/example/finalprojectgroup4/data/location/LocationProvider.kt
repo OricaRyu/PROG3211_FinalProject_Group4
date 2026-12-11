@@ -12,16 +12,14 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executor
 
-/** A latitude / longitude pair. */
+// a latitude / longitude pair
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
-/** A position plus whether it is the fixed fallback rather than the user's real location. */
+// a position, and whether it is the fallback instead of the real location
 data class LocationResult(val point: GeoPoint, val isFallback: Boolean)
 
 /**
- * Gives the user's current position, or a fixed fallback point when we can't get it.
- * Fallback cases: permission denied, location turned off, or no fix within a few seconds.
- * Home and the Map check hasPermission() first and load no venues without permission.
+ * Gives the user's current position, or a fixed fallback point when it can't be found.
  *
  * Kind: class. Owner: Track D (Daniel).
  */
@@ -30,19 +28,17 @@ class LocationProvider(context: Context) {
     private val appContext = context.applicationContext
     private val locationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-    /** True when the user allowed precise or approximate location. */
+    // true when precise or approximate location is allowed
     fun hasPermission(): Boolean = PERMISSIONS.any(::isGranted)
 
     private fun isGranted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
 
+    // providers allowed by the permission the app holds
     private fun allowedProviders(): List<String> =
         providersFor(hasFineLocation = isGranted(Manifest.permission.ACCESS_FINE_LOCATION))
 
-    /**
-     * The user's position, or [FALLBACK] (flagged with isFallback = true) when we can't get it.
-     * Never throws.
-     */
+    // the user's position, or FALLBACK when it can't be found; never throws
     suspend fun currentOrFallback(): LocationResult {
         if (!hasPermission()) return LocationResult(FALLBACK, isFallback = true)
         val location = requestFix() ?: lastKnown()
@@ -53,13 +49,10 @@ class LocationProvider(context: Context) {
         }
     }
 
-    /**
-     * Asks each allowed, enabled provider for one fresh fix; the first one that answers wins.
-     * Each provider gets its own timeout, so a silent GPS indoors can't starve the network provider.
-     */
+    // asks each provider for a fresh position, each with its own timeout; first answer wins
     private suspend fun requestFix(): Location? {
         for (provider in allowedProviders()) {
-            // Each provider has its own try/catch so one failing doesn't stop the others
+            // one provider failing doesn't stop the others
             val location = try {
                 if (!locationManager.isProviderEnabled(provider)) null
                 else withTimeoutOrNull(PROVIDER_TIMEOUT_MS) { requestFrom(provider) }
@@ -73,6 +66,7 @@ class LocationProvider(context: Context) {
         return null
     }
 
+    // one position from one provider, or null
     private suspend fun requestFrom(provider: String): Location? =
         suspendCancellableCoroutine { continuation ->
             val signal = CancellationSignal()
@@ -82,7 +76,7 @@ class LocationProvider(context: Context) {
             ) { location -> continuation.resumeWith(Result.success(location)) }
         }
 
-    /** Older position the phone already knows, used if a fresh fix doesn't arrive in time. */
+    // the newest position the phone already knows
     private fun lastKnown(): Location? =
         allowedProviders().mapNotNull { provider ->
             try {
@@ -95,11 +89,7 @@ class LocationProvider(context: Context) {
         }.maxByOrNull { it.time }
 
     companion object {
-        /**
-         * Providers the app may use with the permission it holds: GPS needs precise (fine) location,
-         * while NETWORK works with approximate (coarse) location too. Asking for GPS with
-         * coarse-only permission throws SecurityException.
-         */
+        // GPS needs precise location; NETWORK also works with approximate location
         internal fun providersFor(hasFineLocation: Boolean): List<String> =
             if (hasFineLocation) {
                 listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
@@ -112,7 +102,7 @@ class LocationProvider(context: Context) {
             Manifest.permission.ACCESS_COARSE_LOCATION
         )
 
-        /** Used when location is unavailable: downtown Toronto. */
+        // downtown Toronto, used when location is unavailable
         val FALLBACK = GeoPoint(43.6532, -79.3832)
 
         private const val PROVIDER_TIMEOUT_MS = 3_000L

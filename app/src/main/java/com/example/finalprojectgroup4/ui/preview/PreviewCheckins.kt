@@ -4,10 +4,7 @@ import com.example.finalprojectgroup4.data.model.Category
 import com.example.finalprojectgroup4.data.model.Checkin
 
 /**
- * FOR @Preview FUNCTIONS ONLY. A few fixed check-ins matching the Figma mockup, so screens
- * can be previewed without a database. The app itself always reads from CheckinRepository.
- *
- * The names and notes are fake records, not UI text, so they live here instead of strings.xml.
+ * Sample check-ins for @Preview functions only.
  *
  * Kind: top-level val. Owner: Track B (Ana).
  */
@@ -30,7 +27,7 @@ val previewCheckins: List<Checkin> = listOf(
     ),
     Checkin(
         id = "c3", userId = "preview-user", venueName = "Blue Door Cafe",
-        address = null, // address is optional
+        address = null,
         latitude = 43.4655, longitude = -80.5230,
         category = Category.RESTAURANT, rating = 4, note = "Flat white",
         createdAt = 1793362800000L, updatedAt = 1793362800000L, // Oct 30, 2026, 8:20 AM

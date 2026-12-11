@@ -7,36 +7,33 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
 /**
- * Colours for the top app bar and bottom navigation bar, so both always match.
- *
- * Light mode: solid brand indigo (primary) with white text and icons.
- * Dark mode: deep indigo (primaryContainer), because the dark primary is a pale pastel.
+ * Colours shared by the top app bar and the bottom navigation bar.
  *
  * Kind: object. Owner: Track A (Sébastien).
  */
 object BarColors {
 
-    /** True for the light colour scheme (its background is bright). */
+    // true for the light theme
     val isLightTheme: Boolean
         @Composable @ReadOnlyComposable
         get() = MaterialTheme.colorScheme.background.luminance() > 0.5f
 
-    /** The bar's background. */
+    // bar background: indigo (deep indigo in dark mode)
     val container: Color
         @Composable @ReadOnlyComposable
         get() = MaterialTheme.colorScheme.let { if (isLightTheme) it.primary else it.primaryContainer }
 
-    /** Titles, icons and labels on the bar. */
+    // titles, icons and labels
     val content: Color
         @Composable @ReadOnlyComposable
         get() = MaterialTheme.colorScheme.let { if (isLightTheme) it.onPrimary else it.onPrimaryContainer }
 
-    /** The pill behind the selected bottom tab: the other indigo, so it stands out from the bar. */
+    // pill behind the selected tab
     val indicator: Color
         @Composable @ReadOnlyComposable
         get() = MaterialTheme.colorScheme.let { if (isLightTheme) it.primaryContainer else it.primary }
 
-    /** The selected tab's icon, on top of [indicator]. */
+    // selected tab's icon
     val onIndicator: Color
         @Composable @ReadOnlyComposable
         get() = MaterialTheme.colorScheme.let { if (isLightTheme) it.onPrimaryContainer else it.onPrimary }

@@ -6,6 +6,12 @@ import androidx.compose.ui.text.googlefonts.Font
 import androidx.compose.ui.text.googlefonts.GoogleFont
 import com.example.finalprojectgroup4.R
 
+/**
+ * The app's fonts: Plus Jakarta Sans for titles, Inter for text.
+ *
+ * Kind: top-level vals. Owner: Track A (Sébastien).
+ */
+// downloads Google Fonts
 val provider = GoogleFont.Provider(
     providerAuthority = "com.google.android.gms.fonts",
     providerPackage = "com.google.android.gms",
@@ -26,9 +32,10 @@ val displayFontFamily = FontFamily(
     )
 )
 
-// Default Material 3 typography values
+// default Material 3 text styles
 val baseline = Typography()
 
+// text styles with the app's fonts
 val AppTypography = Typography(
     displayLarge = baseline.displayLarge.copy(fontFamily = displayFontFamily),
     displayMedium = baseline.displayMedium.copy(fontFamily = displayFontFamily),
@@ -46,5 +53,3 @@ val AppTypography = Typography(
     labelMedium = baseline.labelMedium.copy(fontFamily = bodyFontFamily),
     labelSmall = baseline.labelSmall.copy(fontFamily = bodyFontFamily),
 )
-
-val Typography = AppTypography

@@ -60,10 +60,7 @@ import com.example.finalprojectgroup4.validation.ValidationResult
 import com.example.finalprojectgroup4.validation.Validators
 
 /**
- * New / Edit check-in form. One screen handles both: the route decides which
- * ("new" or "edit/{id}"), and the ViewModel reads the id from it, so it isn't a parameter here.
- *
- * This part gets the ViewModel and reads its state; NewCheckinContent below only draws it.
+ * New / Edit check-in form. The route decides which one ("new" or "edit/{id}").
  *
  * Kind: @Composable function. Owner: Track B (Ana).
  */
@@ -74,19 +71,18 @@ fun NewCheckinScreen(
     modifier: Modifier = Modifier,
     viewModel: CheckinViewModel = viewModel()
 ) {
-    // Stops collecting while the app is in the background
+    // paused while the app is in the background
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
 
-    // Close once Room has confirmed the save. The key only turns true once,
-    // so this leaves exactly once even if Save is tapped again during the exit animation.
+    // close once the check-in is saved
     LaunchedEffect(isSaved) {
         if (isSaved) onSaved()
     }
 
     NewCheckinContent(
         uiState = uiState,
-        // dropUnlessResumed ignores Close once the screen starts leaving
+        // Close is ignored once the screen starts leaving
         onClose = dropUnlessResumed(block = onClose),
         onVenueNameChange = viewModel::onVenueNameChange,
         onAddressChange = viewModel::onAddressChange,
@@ -101,9 +97,7 @@ fun NewCheckinScreen(
 }
 
 /**
- * Draws the form from its state. No ViewModel, no data loading: just layout.
- * Fields: venue (required), address, category, rating (required) and note.
- * Each error shows under the field it belongs to.
+ * Draws the form from its state: venue, address, category, rating and note.
  *
  * Kind: @Composable function. Owner: Track B (Ana).
  */
@@ -143,7 +137,7 @@ fun NewCheckinContent(
                 CircularProgressIndicator()
             }
 
-            // Editing a check-in that was deleted meanwhile: say so and offer the way back
+            // check-in to edit was deleted
             uiState.notFound -> MessageState(
                 icon = Icons.Filled.Info,
                 message = stringResource(R.string.detail_not_found),
@@ -152,7 +146,7 @@ fun NewCheckinContent(
                 modifier = contentModifier
             )
 
-            // A database error while reading the check-in: offer Retry
+            // reading the check-in failed: offer Retry
             uiState.loadFailed -> MessageState(
                 icon = Icons.Filled.Warning,
                 message = stringResource(R.string.error_load_failed),
@@ -178,7 +172,7 @@ fun NewCheckinContent(
     }
 }
 
-/** The form fields and the Save button, in a column that scrolls above the keyboard. */
+// the form fields and the Save button, scrollable
 @Composable
 private fun CheckinForm(
     uiState: CheckinUiState,
@@ -199,17 +193,16 @@ private fun CheckinForm(
             .padding(Spacing.ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(Spacing.SectionGap)
     ) {
-        // Venue search (New only; an existing check-in keeps its venue).
-        // Picking a result fills Venue and Address below, plus the place id and position.if (!uiState.isEditing) VenueSearchSection(onVenueSelected = onVenueSelected)
-        // Venue (required). Filled by the search above, or typed by hand.
+        // venue search (New only); a picked venue fills the fields below
         if (!uiState.isEditing) VenueSearchSection(onVenueSelected = onVenueSelected)
 
+        // Venue (required)
         OutlinedTextField(
             value = uiState.venueName,
             onValueChange = onVenueNameChange,
             label = { Text(stringResource(R.string.label_venue)) },
             isError = uiState.venueError != null,
-            // Always present (empty when fine), so the fields below don't jump when an error appears
+            // always there, so the fields below don't jump
             supportingText = {
                 val error = uiState.venueError
                 when {
@@ -235,10 +228,10 @@ private fun CheckinForm(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Category: exactly one chip is selected
+        // Category: one chip selected
         FormSection(title = stringResource(R.string.label_category)) {
             Row(
-                // Scrolls sideways if the chips don't fit, for example with large text
+                // scrolls sideways if the chips don't fit
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.SmallGap)
             ) {
@@ -258,7 +251,7 @@ private fun CheckinForm(
             uiState.ratingError?.let { ErrorText(it.message()) }
         }
 
-        // Note (optional). Below it: the error if too long, otherwise a "45 / 200" counter.
+        // Note (optional), with the error or a "45 / 200" counter
         OutlinedTextField(
             value = uiState.note,
             onValueChange = onNoteChange,
@@ -286,7 +279,7 @@ private fun CheckinForm(
     }
 }
 
-/** A section title (same style as on Detail) above a group of controls (Category, Rating). */
+// a section title above a group of controls
 @Composable
 private fun FormSection(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.SmallGap)) {
@@ -295,10 +288,7 @@ private fun FormSection(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/**
- * Save, disabled while the save runs. A small spinner shows next to the label meanwhile,
- * so a slow save doesn't look like the button stopped working.
- */
+// Save button; disabled with a spinner while saving
 @Composable
 private fun SaveButton(isSaving: Boolean, onSave: () -> Unit) {
     Button(
@@ -318,7 +308,7 @@ private fun SaveButton(isSaving: Boolean, onSave: () -> Unit) {
     }
 }
 
-/** Red helper text, in the same style as a text field's error. */
+// red error text, like a text field's error
 @Composable
 private fun ErrorText(text: String) {
     Text(
@@ -328,13 +318,7 @@ private fun ErrorText(text: String) {
     )
 }
 
-/**
- * Five tappable stars: tapping star 3 sets the rating to 3.
- * Same colours as RatingStars: filled stars in primary, the rest in outline variant.
- *
- * The stars work as a radio group, so TalkBack says which one is selected
- * ("Rate 3 out of 5, selected") instead of relying on colour alone.
- */
+// five tappable stars, read by TalkBack as a radio group
 @Composable
 private fun RatingPicker(rating: Int, onRatingChange: (Int) -> Unit) {
     Row(Modifier.selectableGroup()) {
@@ -351,7 +335,7 @@ private fun RatingPicker(rating: Int, onRatingChange: (Int) -> Unit) {
             ) {
                 Icon(
                     imageVector = Icons.Filled.Star,
-                    // Each star says what tapping it does, e.g. "Rate 3 out of 5"
+                    // e.g. "Rate 3 out of 5"
                     contentDescription = stringResource(R.string.cd_rate_stars, star, Validators.MAX_RATING),
                     tint = if (star <= rating) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.outlineVariant,
@@ -362,7 +346,7 @@ private fun RatingPicker(rating: Int, onRatingChange: (Int) -> Unit) {
     }
 }
 
-/** The error's message from strings.xml, with its placeholders (%1$d...) filled in. */
+// the error's message, with its values filled in
 @Composable
 private fun ValidationResult.Error.message(): String =
     stringResource(messageRes, *formatArgs.toTypedArray())

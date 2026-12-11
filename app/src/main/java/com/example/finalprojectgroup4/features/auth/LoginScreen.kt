@@ -49,10 +49,7 @@ import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
 import com.example.finalprojectgroup4.validation.ValidationResult
 
 /**
- * Email and password login. There is no sign-up: accounts are created in the Firebase console.
- *
- * This part reads the shared AuthViewModel and moves on to Home as soon as someone is signed in;
- * LoginContent below only draws, so the preview works without Firebase.
+ * Email and password login. Goes to Home once someone is signed in.
  *
  * Kind: @Composable function. Owner: Track C (Vraj).
  */
@@ -65,7 +62,7 @@ fun LoginScreen(
     val uiState by viewModel.uiState.collectAsState()
     val signedIn by viewModel.signedIn.collectAsState()
 
-    // rememberUpdatedState makes sure the latest onLoggedIn is the one called
+    // always calls the latest onLoggedIn
     val currentOnLoggedIn by rememberUpdatedState(onLoggedIn)
     LaunchedEffect(signedIn) {
         if (signedIn) currentOnLoggedIn()
@@ -80,7 +77,7 @@ fun LoginScreen(
     )
 }
 
-/** Draws the Login form from a LoginUiState. No ViewModel and no Firebase: just layout. */
+// draws the Login form from a LoginUiState
 @Composable
 private fun LoginContent(
     state: LoginUiState,
@@ -165,7 +162,7 @@ private fun LoginContent(
                 keyboardActions = KeyboardActions(onDone = { onLogin() })
             )
 
-            // Wrong credentials, no internet... A live region so TalkBack reads it out when it appears
+            // sign-in error; TalkBack reads it out when it appears
             if (state.signInError != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
@@ -194,7 +191,7 @@ private fun LoginContent(
     }
 }
 
-/** The text of a validation error, with its placeholders filled in. */
+// the text of a validation error
 @Composable
 private fun errorText(error: ValidationResult.Error): String =
     stringResource(error.messageRes, *error.formatArgs.toTypedArray())

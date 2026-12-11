@@ -19,14 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Holds Home's state and survives screen rotation.
- *
- * Latest check-ins come from CheckinRepository, so they are the signed-in user's real ones
- * and update as soon as one is added, edited or deleted.
- * Nearby venues come from VenueRepository (Geoapify), around the user's location or the fallback point.
- * Without location permission no venues are loaded and Home asks for permission instead.
- *
- * It is an AndroidViewModel because the repositories and LocationProvider need the app's Context.
+ * Holds Home's state: the latest check-ins and the venues near the user.
  *
  * Kind: class extending AndroidViewModel. Owner: Track A (Sébastien), with Track D.
  */
@@ -38,7 +31,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val nearbyVenues = MutableStateFlow<List<NearbyVenueItem>>(emptyList())
 
-    // Starts true so "No venues found" doesn't flash before the first load (or during the permission dialog)
+    // true at first, so "No venues found" doesn't flash
     private val isLoadingVenues = MutableStateFlow(true)
     private val venuesErrorMessage = MutableStateFlow<Int?>(null)
     private val needsLocationPermission = MutableStateFlow(false)
@@ -47,19 +40,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private var loadJob: Job? = null
 
-    /** True once venues were loaded around the user's real location. */
+    // venues loaded around the real location
     private var loadedRealLocation = false
 
-    /** True once the permission dialog was launched, so a rotation doesn't launch it again. */
+    // permission dialog already shown
     private var permissionRequested = false
 
     // true while the first permission dialog is open
     private var waitingForFirstAnswer = false
 
-    /** True when Home should show the permission dialog. */
+    // true when Home should show the permission dialog
     fun shouldAskForPermission(): Boolean = !permissionRequested && !locationProvider.hasPermission()
 
-    /** Call right before launching the dialog. */
+    // called right before the dialog opens
     fun markPermissionRequested() {
         permissionRequested = true
         waitingForFirstAnswer = true
@@ -77,17 +70,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         loadNearbyVenues()
     }
 
-    /**
-     * Loads venues around the user. Without location permission it loads nothing and Home asks
-     * for permission instead. If location is off or there is no fix, the fallback point is used.
-     *
-     * Safe to call often (permission result, screen resume, Retry button):
-     * - without permission: clears the venues and shows the permission message
-     * - does nothing while a load is running, or after a load around the real location
-     * - runs again if only the fallback point was available, or after a failure
-     */
+    // loads venues around the user, or around the fallback point if location is off;
+    // without permission, shows the permission message instead
     fun loadNearbyVenues() {
-        // nothing until the first dialog is answered, so the message doesn't show behind it
+        // wait for the first dialog's answer
         if (waitingForFirstAnswer) return
         if (!locationProvider.hasPermission()) {
             loadJob?.cancel()
@@ -113,7 +99,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 nearbyVenues.value = venueRepository.nearby(point.latitude, point.longitude)
                     .map { it.toNearbyItem(point.latitude, point.longitude) }
                     .sortedBy { it.distanceMeters }
-                // fallback point (location off, no fix): the next resume or Retry tries again
+                // with the fallback point, try again on the next resume
                 loadedRealLocation = !result.isFallback
             } catch (e: CancellationException) {
                 throw e
@@ -129,7 +115,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // street address of the point; null if the lookup fails, so the venues still show
+    // street address of the point, or null if the lookup fails
     private suspend fun addressAt(latitude: Double, longitude: Double): String? =
         try {
             venueRepository.addressAt(latitude, longitude)
@@ -140,13 +126,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             null
         }
 
-    /** Home came back to the foreground: pick up a permission granted in Settings, or retry a failure. */
+    // Home is back on screen: picks up a permission granted in Settings
     fun onResume() {
         if (permissionRequested || locationProvider.hasPermission()) loadNearbyVenues()
     }
 
+    // check-ins and venues combined into the screen state
     private val baseUiState =
-        // The repository already sorts newest first and leaves out deleted check-ins
         combine(
             repository.checkins, nearbyVenues, isLoadingVenues, venuesErrorMessage, needsLocationPermission
         ) { checkins, venues, loadingVenues, error, needsPermission ->
@@ -157,12 +143,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                         id = checkin.id,
                         venueName = checkin.venueName,
                         category = checkin.category,
-                        note = checkin.note.orEmpty(), // note is optional in the model
+                        note = checkin.note.orEmpty(),
                         createdAt = checkin.createdAt
                     )
                 },
-                // Synced only when every check-in has reached Firestore, so Home never says
-                // "Synced" while Detail says "Not synced" for one of them.
+                // synced only when every check-in reached Firestore
                 isSynced = checkins.all { it.synced },
                 isLoadingCheckins = false,
                 isLoadingVenues = loadingVenues,
@@ -171,23 +156,23 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
 
-    // combine takes at most 5 flows, so the still-denied flag and location are added here
+    // adds the last two values (combine takes at most 5)
     val uiState: StateFlow<HomeUiState> =
         combine(baseUiState, locationStillDenied, location) { state, stillDenied, place ->
             state.copy(locationStillDenied = stillDenied, location = place)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            // Loading until the first list arrives, so "No check-ins yet" doesn't flash
+            // loading until the first list arrives
             initialValue = HomeUiState(
-                isSynced = true, // nothing known yet; avoids flashing "Not synced" on launch
+                isSynced = true, // nothing known yet
                 isLoadingCheckins = true,
                 isLoadingVenues = true
             )
         )
 
     private companion object {
-        /** How many check-ins Home shows; the Check-ins tab has the full list. */
+        // how many check-ins Home shows
         const val RECENT_LIMIT = 3
         const val TAG = "HomeViewModel"
     }

@@ -1,6 +1,11 @@
 package com.example.finalprojectgroup4.ui.theme
 import androidx.compose.ui.graphics.Color
 
+/**
+ * The app's colours (from Material Theme Builder): light theme first, then dark.
+ *
+ * Kind: top-level vals. Owner: Track A (Sébastien).
+ */
 val primaryLight = Color(0xFF4C5C92)
 val onPrimaryLight = Color(0xFFFFFFFF)
 val primaryContainerLight = Color(0xFFDCE1FF)

@@ -12,15 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * Holds the Check-ins list and the selected category filter.
- *
- * Filtering happens here, not in the screen: whenever the check-ins or the selected chip
- * change, `combine` builds a new CheckinListUiState and the screen redraws.
- *
- * The selected chip lives in the SavedStateHandle, so it survives the app being killed
- * in the background (a plain MutableStateFlow would reset to "All").
- *
- * It is an AndroidViewModel because CheckinRepository needs the app's Context to open the database.
+ * Holds the Check-ins list and filters it by the selected category.
  *
  * Kind: class extending AndroidViewModel. Owner: Track A (Sébastien), data from Track B.
  */
@@ -31,11 +23,11 @@ class CheckinListViewModel(
 
     private val repository = CheckinRepository.getInstance(application)
 
-    // null means "All"
+    // selected chip, kept if the app is closed in the background; null = All
     private val selectedCategory: StateFlow<Category?> =
         savedStateHandle.getStateFlow(KEY_CATEGORY, null)
 
-    // The repository already leaves out deleted check-ins and sorts newest first
+    // rebuilt when the check-ins or the chip change
     val uiState: StateFlow<CheckinListUiState> =
         combine(repository.checkins, selectedCategory) { all, category ->
             CheckinListUiState(
@@ -47,15 +39,14 @@ class CheckinListViewModel(
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            // Loading until the first list arrives, so "No check-ins yet" doesn't flash
-            // (with the saved chip, so the right one shows selected while loading)
+            // loading, with the saved chip selected
             initialValue = CheckinListUiState(
                 selectedCategory = selectedCategory.value,
                 isLoading = true
             )
         )
 
-    /** Called when a filter chip is tapped. null selects "All". */
+    // filter chip tapped; null = All
     fun selectCategory(category: Category?) {
         savedStateHandle[KEY_CATEGORY] = category
     }

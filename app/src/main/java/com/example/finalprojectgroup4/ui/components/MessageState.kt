@@ -24,11 +24,7 @@ import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
 import com.example.finalprojectgroup4.ui.theme.Spacing
 
 /**
- * A centred icon and message, with an optional button underneath. Every "nothing to show"
- * state uses it (empty list, check-in not found, load error), so they all look the same.
- *
- * @param actionLabel text of the button, or null for no button
- * @param onAction what the button does (go back, retry, clear the filter...)
+ * A centred icon and message, with an optional button (empty list, not found, load error).
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -37,7 +33,7 @@ fun MessageState(
     icon: ImageVector,
     message: String,
     modifier: Modifier = Modifier,
-    actionLabel: String? = null,
+    actionLabel: String? = null, // null = no button
     onAction: () -> Unit = {}
 ) {
     Column(
@@ -49,7 +45,7 @@ fun MessageState(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null, // decorative: the message says it all
+            contentDescription = null, // decorative
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(48.dp)
         )

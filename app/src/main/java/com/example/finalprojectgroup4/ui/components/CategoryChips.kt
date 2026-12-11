@@ -17,24 +17,18 @@ import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Category
 
 /**
- * Filter chips: All, Restaurants, Events, Other. Exactly one is selected at a time.
- * Used on the Check-ins list, and reusable on the Map (Track D).
- *
- * @param selected the chosen category, or null for "All"
- * @param onSelect called with the tapped category, or null when "All" is tapped
- * @param contentPadding space around the chips inside the scroll area. Use this rather than
- *   a padding modifier for side margins, so overflowing chips can scroll to the screen edge.
+ * Filter chips: All, Restaurants, Events, Other. One is selected at a time.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
 @Composable
 fun CategoryChips(
-    selected: Category?,
+    selected: Category?, // null = All
     onSelect: (Category?) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues()
+    contentPadding: PaddingValues = PaddingValues() // side margins inside the scroll area
 ) {
-    // Scrolls sideways if the chips don't fit, for example with large text
+    // scrolls sideways if the chips don't fit
     Row(
         modifier = modifier
             .horizontalScroll(rememberScrollState())
@@ -56,7 +50,7 @@ fun CategoryChips(
     }
 }
 
-/** Plural chip labels ("Restaurants", "Events"), unlike Category.labelRes() used on cards. */
+// plural chip labels ("Restaurants", "Events")
 @StringRes
 private fun Category.filterLabelRes(): Int = when (this) {
     Category.RESTAURANT -> R.string.filter_restaurants

@@ -14,6 +14,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.net.UnknownHostException
 
+/**
+ * Tests the venue search: waiting for typing to stop, cancelling, errors.
+ *
+ * Kind: unit test class. Owner: Track D (Daniel).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VenueSearchTest {
 

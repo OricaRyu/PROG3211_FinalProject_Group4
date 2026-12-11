@@ -8,15 +8,13 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 
 /**
- * Turns the exception Firebase Auth gave back into the strings.xml message to show on Login.
- *
- * Wrong password and unknown email get the same message on purpose, so the screen never
- * reveals which emails have an account.
+ * Turns a Firebase sign-in error into the message to show on Login.
  *
  * Kind: top-level function. Owner: Track C (Vraj).
  */
 @StringRes
 fun signInErrorMessage(error: Exception?): Int = when (error) {
+    // wrong password and unknown email share one message
     is FirebaseAuthInvalidCredentialsException,
     is FirebaseAuthInvalidUserException -> R.string.error_login_wrong_credentials
     is FirebaseNetworkException -> R.string.error_login_network

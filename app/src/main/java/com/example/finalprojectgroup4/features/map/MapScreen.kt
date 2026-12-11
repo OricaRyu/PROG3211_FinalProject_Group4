@@ -64,12 +64,11 @@ private const val DEFAULT_ZOOM = 14f
 private const val MAP_LOAD_TIMEOUT_MS = 8_000L
 private const val TAG = "MapScreen"
 
-// Venue pins are faded so check-ins stand out
+// venue pins are faded
 private const val VENUE_PIN_ALPHA = 0.5f
 
 /**
  * Google Map with the user's check-ins (filled pins) and nearby venues (faded pins).
- * Gets the ViewModel and reads its state; MapContent below only draws it.
  *
  * Kind: @Composable function. Owner: Track D (Daniel).
  */
@@ -87,7 +86,7 @@ fun MapScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { viewModel.onAllowLocationResult() }
 
-    // Coming back after a failed load, or after location was allowed, reloads venues
+    // reloads venues when the Map comes back on screen
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
 
     MapContent(
@@ -105,8 +104,7 @@ fun MapScreen(
 }
 
 /**
- * Draws the Map from a MapUiState: chips, map with pins, preview card and attribution.
- * If the map has not loaded after a few seconds (missing key, no network), a message says so.
+ * Draws the Map: chips, map with pins, preview card and attribution.
  *
  * Kind: @Composable function. Owner: Track D (Daniel).
  */
@@ -125,10 +123,10 @@ fun MapContent(
 ) {
     var mapLoaded by remember { mutableStateOf(false) }
     var loadTimedOut by remember { mutableStateOf(false) }
+    // shows a message if the map hasn't loaded after a few seconds
     LaunchedEffect(Unit) {
         delay(MAP_LOAD_TIMEOUT_MS)
         loadTimedOut = true
-        // Developer hint stays in Logcat; the banner below is written for users
         if (BuildConfig.DEBUG && !mapLoaded) {
             Log.w(TAG, "Map not loaded after ${MAP_LOAD_TIMEOUT_MS / 1000} s: check the connection and MAPS_API_KEY in secret.properties")
         }
@@ -234,7 +232,7 @@ fun MapContent(
     }
 }
 
-/** The tapped pin: name, category and Details (check-in) or Check in (venue). */
+// the tapped pin: name, category and Details (check-in) or Check in (venue)
 @Composable
 private fun PinPreviewCard(
     pin: MapPin,
@@ -274,7 +272,7 @@ private fun PinPreviewCard(
     }
 }
 
-// Pin colour for each category
+// pin colour for each category
 private fun Category.pinHue(): Float = when (this) {
     Category.RESTAURANT -> BitmapDescriptorFactory.HUE_ORANGE
     Category.EVENT -> BitmapDescriptorFactory.HUE_VIOLET

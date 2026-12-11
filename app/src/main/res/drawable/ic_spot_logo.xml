@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Spot logo: a map pin with a check mark (checking in), a ring where it lands and a small sparkle.
-    Colours come from @color/spot_logo_*, which have light and dark versions (values / values-night),
-    so the logo matches our theme in both modes.
--->
+<!-- Spot logo: a map pin with a check mark, a ring and a sparkle. Colours change in dark mode. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="72dp"
     android:height="72dp"

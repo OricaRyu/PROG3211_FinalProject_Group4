@@ -41,9 +41,7 @@ import com.example.finalprojectgroup4.ui.theme.FinalProjectGroup4Theme
 import com.example.finalprojectgroup4.ui.theme.Spacing
 
 /**
- * Mandatory List: the user's check-ins in a LazyColumn, with category filter chips and the FAB.
- *
- * This part gets the ViewModel and reads its state; CheckinListContent below only draws it.
+ * Check-ins list: the user's check-ins, category filter chips and the + button.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -54,7 +52,7 @@ fun CheckinListScreen(
     modifier: Modifier = Modifier,
     viewModel: CheckinListViewModel = viewModel()
 ) {
-    // Stops collecting while the app is in the background
+    // paused while the app is in the background
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     CheckinListContent(
@@ -67,7 +65,7 @@ fun CheckinListScreen(
 }
 
 /**
- * Draws the list from its state. No ViewModel, no data loading: just layout.
+ * Draws the list from its state.
  *
  * Kind: @Composable function. Owner: Track A (Sébastien).
  */
@@ -79,10 +77,9 @@ fun CheckinListContent(
     onCheckinClick: (checkinId: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Hoisted so the list can jump back to the top when the filter changes
+    // scroll position
     val listState = rememberLazyListState()
-    // The filter the list was last shown with. Saved so that coming back from Detail
-    // (same filter) keeps the scroll position; only a real chip change resets it.
+    // filter last shown; scrolls back to the top only when the chip changes
     var shownCategory by rememberSaveable { mutableStateOf(uiState.selectedCategory) }
     LaunchedEffect(uiState.selectedCategory) {
         if (uiState.selectedCategory != shownCategory) {
@@ -95,7 +92,7 @@ fun CheckinListContent(
         modifier = modifier,
         topBar = { SpotTopBar(title = stringResource(R.string.title_checkins)) },
         floatingActionButton = {
-            // Solid brand colour so the main action stands out (default is a pale container)
+            // solid brand colour
             FloatingActionButton(
                 onClick = onAddCheckin,
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -114,7 +111,7 @@ fun CheckinListContent(
                 selected = uiState.selectedCategory,
                 onSelect = onSelectCategory,
                 modifier = Modifier.padding(vertical = Spacing.SmallGap),
-                // Inside the scroll area, so overflowing chips scroll right to the screen edge
+                // chips scroll to the screen edge
                 contentPadding = PaddingValues(horizontal = Spacing.ScreenPadding)
             )
 
@@ -123,7 +120,7 @@ fun CheckinListContent(
                     CircularProgressIndicator()
                 }
 
-                // A filter hides every check-in: offer a way back to all of them
+                // nothing in this category: offer to show all
                 uiState.checkins.isEmpty() && uiState.hasAnyCheckins -> MessageState(
                     icon = Icons.Filled.Search,
                     message = stringResource(R.string.list_empty_filtered),
@@ -131,7 +128,7 @@ fun CheckinListContent(
                     onAction = { onSelectCategory(null) }
                 )
 
-                // No check-ins at all: the message points to the + button
+                // no check-ins at all
                 uiState.checkins.isEmpty() -> MessageState(
                     icon = Icons.Filled.Place,
                     message = stringResource(R.string.home_no_checkins)
@@ -144,16 +141,15 @@ fun CheckinListContent(
                         start = Spacing.ScreenPadding,
                         end = Spacing.ScreenPadding,
                         top = Spacing.SmallGap,
-                        bottom = Spacing.FabClearance // so the FAB never covers the last card
+                        bottom = Spacing.FabClearance // room for the + button
                     ),
                     verticalArrangement = Arrangement.spacedBy(Spacing.ItemGap)
                 ) {
-                    // key = id lets Compose keep each card's state when the list changes
                     items(uiState.checkins, key = { it.id }) { checkin ->
                         CheckinCard(
                             venueName = checkin.venueName,
                             category = checkin.category,
-                            note = checkin.note.orEmpty(), // note is optional in the model
+                            note = checkin.note.orEmpty(),
                             createdAt = checkin.createdAt,
                             onClick = { onCheckinClick(checkin.id) }
                         )

@@ -18,8 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Runs the Room CRUD on a real device or emulator, on a separate test database file.
- * Run it from Android Studio: right-click this file > Run.
+ * Tests the Room queries on a device or emulator, with a separate test database.
  *
  * Kind: instrumented test class. Owner: Track B (Ana).
  */
@@ -47,7 +46,7 @@ class CheckinDaoTest {
             updatedAt = 1_000L
         )
 
-    /** Shortcut for an edit of check-in [id] that only changes rating and note. */
+    // edits only the rating and note
     private suspend fun edit(id: String, user: String = "user-a", rating: Int, note: String, now: Long) =
         dao.update(
             id = id, userId = user,
@@ -127,7 +126,7 @@ class CheckinDaoTest {
         assertEquals(1, dao.observeAll("user-a").first().size)
     }
 
-    // ---------- Sync rules (from review) ----------
+    // ---------- Sync rules ----------
 
     @Test
     fun editOfSyncedRowIsFlaggedForSync() = runBlocking {

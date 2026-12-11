@@ -13,9 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * State for the venue search box in New check-in: the typed text and the results under it.
- * Results are ranked around the user (or the fallback point).
- * Kept apart from CheckinViewModel so the form's own logic stays untouched.
+ * State for the venue search box: the typed text and the results, nearest to the user first.
  *
  * Kind: class extending AndroidViewModel. Owner: Track D (Daniel).
  */
@@ -26,27 +24,28 @@ class VenueSearchViewModel(application: Application) : AndroidViewModel(applicat
 
     private val _query = MutableStateFlow("")
 
-    /** What is typed in the search box. */
+    // what is typed in the search box
     val query: StateFlow<String> = _query
 
     val result: StateFlow<VenueSearchResult> = _query
         .toVenueSearchResults { text ->
             val location = currentLocation()
-            // A fallback centre is only a guess: rank by it, but don't hide venues elsewhere
+            // with the fallback point, don't limit the distance
             repository.search(text, location.point.latitude, location.point.longitude, !location.isFallback)
         }
         .stateIn(viewModelScope, SharingStarted.Lazily, VenueSearchResult.Idle)
 
+    // text typed
     fun onQueryChange(value: String) {
         _query.value = value
     }
 
-    /** Empties the box, for example after a venue was picked. */
+    // empties the box
     fun clear() {
         _query.value = ""
     }
 
-    /** The user's position; a failed lookup gives the fallback instead of failing the search. */
+    // the user's position, or the fallback
     private suspend fun currentLocation(): LocationResult =
         try {
             locationProvider.currentOrFallback()
