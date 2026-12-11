@@ -42,6 +42,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val isLoadingVenues = MutableStateFlow(true)
     private val venuesErrorMessage = MutableStateFlow<Int?>(null)
     private val needsLocationPermission = MutableStateFlow(false)
+    private val locationStillDenied = MutableStateFlow(false)
 
     private var loadJob: Job? = null
 
@@ -57,6 +58,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** Call right before launching the dialog. */
     fun markPermissionRequested() {
         permissionRequested = true
+    }
+
+    // result of the dialog opened by the Allow location button
+    fun onAllowLocationResult() {
+        locationStillDenied.value = !locationProvider.hasPermission()
+        loadNearbyVenues()
     }
 
     /**
@@ -79,6 +86,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         needsLocationPermission.value = false
+        locationStillDenied.value = false
         if (loadJob?.isActive == true || loadedRealLocation) return
 
         loadJob = viewModelScope.launch {
@@ -108,7 +116,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (permissionRequested || locationProvider.hasPermission()) loadNearbyVenues()
     }
 
-    val uiState: StateFlow<HomeUiState> =
+    private val baseUiState =
         // The repository already sorts newest first and leaves out deleted check-ins
         combine(
             repository.checkins, nearbyVenues, isLoadingVenues, venuesErrorMessage, needsLocationPermission
@@ -133,6 +141,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 venuesErrorMessage = error,
                 needsLocationPermission = needsPermission
             )
+        }
+
+    // combine takes at most 5 flows, so the still-denied flag is added here
+    val uiState: StateFlow<HomeUiState> =
+        combine(baseUiState, locationStillDenied) { state, stillDenied ->
+            state.copy(locationStillDenied = stillDenied)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),

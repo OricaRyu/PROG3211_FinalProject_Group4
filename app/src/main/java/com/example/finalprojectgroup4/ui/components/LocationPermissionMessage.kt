@@ -22,7 +22,8 @@ import com.example.finalprojectgroup4.ui.theme.Spacing
 @Composable
 fun LocationPermissionMessage(
     onAllowLocation: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    stillDenied: Boolean = false
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -33,6 +34,14 @@ fun LocationPermissionMessage(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        // shown after the user tapped Allow location and location is still not allowed
+        if (stillDenied) {
+            Text(
+                text = stringResource(R.string.location_permission_still_denied),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
         OutlinedButton(onClick = onAllowLocation) {
             Text(stringResource(R.string.action_allow_location))
         }
@@ -43,6 +52,6 @@ fun LocationPermissionMessage(
 @Composable
 private fun LocationPermissionMessagePreview() {
     FinalProjectGroup4Theme {
-        LocationPermissionMessage(onAllowLocation = {})
+        LocationPermissionMessage(onAllowLocation = {}, stillDenied = true)
     }
 }

@@ -62,7 +62,12 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         if (loadJob?.isActive == true) return
         loadJob = viewModelScope.launch {
             loadState.update {
-                it.copy(isLoadingVenues = true, venuesErrorMessage = null, needsLocationPermission = false)
+                it.copy(
+                    isLoadingVenues = true,
+                    venuesErrorMessage = null,
+                    needsLocationPermission = false,
+                    locationStillDenied = false
+                )
             }
             try {
                 val result = locationProvider.currentOrFallback()
@@ -85,6 +90,12 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
                 loadState.update { it.copy(isLoadingVenues = false) }
             }
         }
+    }
+
+    // result of the dialog opened by the Allow location button
+    fun onAllowLocationResult() {
+        loadVenues()
+        loadState.update { it.copy(locationStillDenied = !locationProvider.hasPermission()) }
     }
 
     /** Map came back to the foreground: reload after a failure, a fallback load, or a permission change. */

@@ -3,6 +3,7 @@ package com.example.finalprojectgroup4.features.checkins
 import android.util.Log
 import androidx.annotation.StringRes
 import com.example.finalprojectgroup4.BuildConfig
+import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.model.Venue
 import com.example.finalprojectgroup4.data.remote.venueErrorMessage
 import kotlinx.coroutines.CancellationException
@@ -43,6 +44,7 @@ private const val SEARCH_TAG = "VenueSearch"
 internal fun Flow<String>.toVenueSearchResults(
     debounceMs: Long = SEARCH_DEBOUNCE_MS,
     minLength: Int = SEARCH_MIN_LENGTH,
+    hasPermission: () -> Boolean = { true },
     search: suspend (String) -> List<Venue>
 ): Flow<VenueSearchResult> =
     map { it.trim() }
@@ -50,6 +52,10 @@ internal fun Flow<String>.toVenueSearchResults(
         .transformLatest { text ->
             if (text.length < minLength) {
                 emit(VenueSearchResult.Idle)
+                return@transformLatest
+            }
+            if (!hasPermission()) {
+                emit(VenueSearchResult.Failed(R.string.search_venues_needs_location))
                 return@transformLatest
             }
             emit(VenueSearchResult.Searching)

@@ -33,6 +33,7 @@ data class MapPin(
  * @property isLoadingVenues true while venue pins are loading
  * @property venuesErrorMessage message for a failed venue load (shown with Retry), or null
  * @property needsLocationPermission true when location isn't allowed: no venue pins, ask instead
+ * @property locationStillDenied true when Allow location was tapped and location is still not allowed
  *
  * Kind: data class. Owner: Track D (Daniel).
  */
@@ -44,5 +45,6 @@ data class MapUiState(
     val cameraTarget: GeoPoint? = null,
     val isLoadingVenues: Boolean = false,
     @StringRes val venuesErrorMessage: Int? = null,
-    val needsLocationPermission: Boolean = false
+    val needsLocationPermission: Boolean = false,
+    val locationStillDenied: Boolean = false
 )

@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.stateIn
 
 /**
  * State for the venue search box in New check-in: the typed text and the results under it.
- * Results are ranked around the user (or the fallback point).
+ * Results are ranked around the user (or the fallback point when location is off).
+ * Without location permission it doesn't search and asks for permission instead.
  * Kept apart from CheckinViewModel so the form's own logic stays untouched.
  *
  * Kind: class extending AndroidViewModel. Owner: Track D (Daniel).
@@ -30,7 +31,7 @@ class VenueSearchViewModel(application: Application) : AndroidViewModel(applicat
     val query: StateFlow<String> = _query
 
     val result: StateFlow<VenueSearchResult> = _query
-        .toVenueSearchResults { text ->
+        .toVenueSearchResults(hasPermission = locationProvider::hasPermission) { text ->
             val location = currentLocation()
             // A fallback centre is only a guess: rank by it, but don't hide venues elsewhere
             repository.search(text, location.point.latitude, location.point.longitude, !location.isFallback)

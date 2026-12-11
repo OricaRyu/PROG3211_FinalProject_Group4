@@ -90,13 +90,18 @@ fun HomeScreen(
         }
     }
 
+    // dialog opened by the Allow location button
+    val allowLocationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { viewModel.onAllowLocationResult() }
+
     // Coming back from Settings after granting permission, or after a failed load, reloads venues
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
 
     HomeContent(
         uiState = uiState,
         onRetryVenues = viewModel::loadNearbyVenues,
-        onAllowLocation = { permissionLauncher.launch(LocationProvider.PERMISSIONS) },
+        onAllowLocation = { allowLocationLauncher.launch(LocationProvider.PERMISSIONS) },
         onAddCheckin = onAddCheckin,
         onVenueCheckIn = onVenueCheckIn,
         onCheckinClick = onCheckinClick,
@@ -169,7 +174,12 @@ fun HomeContent(
             item { SectionHeader(text = stringResource(R.string.home_nearby_now)) }
 
             if (uiState.needsLocationPermission) {
-                item { LocationPermissionMessage(onAllowLocation = onAllowLocation) }
+                item {
+                    LocationPermissionMessage(
+                        onAllowLocation = onAllowLocation,
+                        stillDenied = uiState.locationStillDenied
+                    )
+                }
             } else if (uiState.isLoadingVenues) {
                 item { EmptyMessage(text = stringResource(R.string.home_loading_nearby)) }
             } else if (uiState.venuesErrorMessage != null) {

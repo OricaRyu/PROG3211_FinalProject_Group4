@@ -83,7 +83,7 @@ fun MapScreen(
     // load venues whatever the user answers; still denied shows the message again
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { viewModel.loadVenues() }
+    ) { viewModel.onAllowLocationResult() }
 
     // Coming back after a failed load, or after location was allowed, reloads venues
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
@@ -159,6 +159,7 @@ fun MapContent(
             if (uiState.needsLocationPermission) {
                 LocationPermissionMessage(
                     onAllowLocation = onAllowLocation,
+                    stillDenied = uiState.locationStillDenied,
                     modifier = Modifier.padding(horizontal = Spacing.ScreenPadding, vertical = Spacing.SmallGap)
                 )
             }
