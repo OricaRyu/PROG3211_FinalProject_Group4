@@ -38,6 +38,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.finalprojectgroup4.BuildConfig
 import com.example.finalprojectgroup4.R
 import com.example.finalprojectgroup4.data.location.GeoPoint
 import com.example.finalprojectgroup4.data.location.LocationProvider
@@ -61,6 +62,7 @@ import kotlinx.coroutines.delay
 
 private const val DEFAULT_ZOOM = 14f
 private const val MAP_LOAD_TIMEOUT_MS = 8_000L
+private const val TAG = "MapScreen"
 
 // Venue pins are faded so check-ins stand out
 private const val VENUE_PIN_ALPHA = 0.5f
@@ -127,8 +129,8 @@ fun MapContent(
         delay(MAP_LOAD_TIMEOUT_MS)
         loadTimedOut = true
         // Developer hint stays in Logcat; the banner below is written for users
-        if (!mapLoaded) {
-            Log.w("MapScreen", "Map not loaded after ${MAP_LOAD_TIMEOUT_MS / 1000} s: check the connection and MAPS_API_KEY in secret.properties")
+        if (BuildConfig.DEBUG && !mapLoaded) {
+            Log.w(TAG, "Map not loaded after ${MAP_LOAD_TIMEOUT_MS / 1000} s: check the connection and MAPS_API_KEY in secret.properties")
         }
     }
 

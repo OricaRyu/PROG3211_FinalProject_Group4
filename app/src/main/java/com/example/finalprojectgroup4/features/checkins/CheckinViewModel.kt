@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.example.finalprojectgroup4.BuildConfig
 import com.example.finalprojectgroup4.data.model.Category
 import com.example.finalprojectgroup4.data.model.Checkin
 import com.example.finalprojectgroup4.data.model.Venue
@@ -76,7 +77,7 @@ class CheckinViewModel(
         viewModelScope.launch {
             val result = runCatching { repository.getById(id) }
             result.exceptionOrNull()?.let { e ->
-                Log.e(TAG, "Loading check-in failed", e)
+                if (BuildConfig.DEBUG) Log.e(TAG, "Loading check-in failed", e)
                 _uiState.update { it.copy(isLoading = false, loadFailed = true) }
                 return@launch
             }
@@ -165,7 +166,7 @@ class CheckinViewModel(
             // NonCancellable: closing the screen can't cut the write-off halfway.
             // A database error is logged and counts as "not saved" instead of crashing.
             val result = runCatching { withContext(NonCancellable) { write(form) } }
-                .onFailure { e -> Log.e(TAG, "Saving check-in failed", e) }
+                .onFailure { e -> if (BuildConfig.DEBUG) Log.e(TAG, "Saving check-in failed", e) }
                 .getOrNull()
 
             when (result) {

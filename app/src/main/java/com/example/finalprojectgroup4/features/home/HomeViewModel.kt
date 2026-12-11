@@ -163,7 +163,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 },
                 // Synced only when every check-in has reached Firestore, so Home never says
                 // "Synced" while Detail says "Not synced" for one of them.
-                // TODO (#45, Track C): also reflect pushes in progress and network state
                 isSynced = checkins.all { it.synced },
                 isLoadingCheckins = false,
                 isLoadingVenues = loadingVenues,
