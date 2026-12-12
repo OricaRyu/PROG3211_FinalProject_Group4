@@ -124,6 +124,17 @@ class CheckinViewModel(
     fun onVenueSelected(venue: Venue) =
         change { it.withVenue(venue) }
 
+    // true once the form was filled from the venue it was opened with
+    private var startVenueApplied = false
+
+    // fills the form from the venue tapped on Home or Map, once;
+    // a restored draft is kept instead
+    fun startWithVenue(venue: Venue) {
+        if (startVenueApplied || hasDraft) return
+        startVenueApplied = true
+        onVenueSelected(venue)
+    }
+
     // applies a field change, hides "Couldn't save" and saves the draft
     private fun change(edit: (CheckinUiState) -> CheckinUiState) {
         _uiState.update { edit(it).copy(saveFailed = false) }

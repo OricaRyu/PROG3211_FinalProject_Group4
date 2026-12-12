@@ -25,3 +25,7 @@ secret.properties
 # Firebase config is per-developer, never commit it
 google-services.json
 .claude/
+
+# local walkthrough docs
+docs/WALKTHROUGH.md
+docs/walkthrough_script.md

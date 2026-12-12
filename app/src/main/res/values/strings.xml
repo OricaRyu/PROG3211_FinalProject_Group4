@@ -40,6 +40,7 @@
     <string name="home_location_near">Near %1$s</string>
     <string name="home_location_near_you">Near your current location</string>
     <string name="home_location_fallback">Your location isn\'t available, so these are venues near downtown Toronto.</string>
+    <string name="home_location_fallback_city">Your exact location isn\'t available, so these are venues near %1$s.</string>
     <string name="home_no_checkins">No check-ins yet. Tap + to add your first one.</string>
     <string name="action_check_in">Check in</string>
     <string name="location_permission_needed">Allow location to see venues near you.</string>

@@ -29,8 +29,8 @@ data class HomeUiState(
  * Kind: data class. Owner: Track D (Daniel).
  */
 data class HomeLocation(
-    val name: String?, // street address, or null if not found
-    val isFallback: Boolean // the fallback point, not the real location
+    val name: String?, // street address, or the city of an IP fallback; null if not found
+    val isFallback: Boolean // a fallback point, not the real location
 )
 
 /**

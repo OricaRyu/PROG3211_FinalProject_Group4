@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.finalprojectgroup4.BuildConfig
 import com.example.finalprojectgroup4.data.location.LocationProvider
+import com.example.finalprojectgroup4.data.model.Venue
 import com.example.finalprojectgroup4.data.remote.venueErrorMessage
 import com.example.finalprojectgroup4.data.repository.CheckinRepository
 import com.example.finalprojectgroup4.data.repository.VenueRepository
@@ -39,6 +40,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val location = MutableStateFlow<HomeLocation?>(null)
 
     private var loadJob: Job? = null
+
+    // the venues shown, with every field (Check in fills the form from them)
+    private var loadedVenues: List<Venue> = emptyList()
+
+    // a shown venue by its id, or null
+    fun venue(id: String): Venue? = loadedVenues.firstOrNull { it.placeId == id }
 
     // venues loaded around the real location
     private var loadedRealLocation = false
@@ -94,9 +101,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             venuesErrorMessage.value = null
             val result = locationProvider.currentOrFallback()
             val point = result.point
-            location.value = HomeLocation(name = null, isFallback = result.isFallback)
+            // an IP fallback already knows its city
+            location.value = HomeLocation(name = result.city, isFallback = result.isFallback)
             try {
-                nearbyVenues.value = venueRepository.nearby(point.latitude, point.longitude)
+                loadedVenues = venueRepository.nearby(point.latitude, point.longitude)
+                nearbyVenues.value = loadedVenues
                     .map { it.toNearbyItem(point.latitude, point.longitude) }
                     .sortedBy { it.distanceMeters }
                 // with the fallback point, try again on the next resume

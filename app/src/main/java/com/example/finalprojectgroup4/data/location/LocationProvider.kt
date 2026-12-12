@@ -5,9 +5,14 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.os.CancellationSignal
+import com.example.finalprojectgroup4.BuildConfig
+import com.example.finalprojectgroup4.data.remote.GeoapifyClient
+import com.example.finalprojectgroup4.data.remote.IpLocation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executor
@@ -15,15 +20,20 @@ import java.util.concurrent.Executor
 // a latitude / longitude pair
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
-// a position, and whether it is the fallback instead of the real location
-data class LocationResult(val point: GeoPoint, val isFallback: Boolean)
+// a position, whether it is a fallback instead of the real location,
+// and the city of an IP fallback (null for the fixed point)
+data class LocationResult(val point: GeoPoint, val isFallback: Boolean, val city: String? = null)
 
 /**
- * Gives the user's current position, or a fixed fallback point when it can't be found.
+ * Gives the user's current position. When it can't be found, gives the position of the
+ * internet connection, or a fixed point if that fails too.
  *
  * Kind: class. Owner: Track D (Daniel).
  */
-class LocationProvider(context: Context) {
+class LocationProvider(
+    context: Context,
+    private val geoapify: GeoapifyClient = GeoapifyClient()
+) {
 
     private val appContext = context.applicationContext
     private val locationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -38,16 +48,34 @@ class LocationProvider(context: Context) {
     private fun allowedProviders(): List<String> =
         providersFor(hasFineLocation = isGranted(Manifest.permission.ACCESS_FINE_LOCATION))
 
-    // the user's position, or FALLBACK when it can't be found; never throws
+    // the user's position, or a fallback when it can't be found; never throws
+    // without permission: the fixed FALLBACK point
     suspend fun currentOrFallback(): LocationResult {
         if (!hasPermission()) return LocationResult(FALLBACK, isFallback = true)
         val location = requestFix() ?: lastKnown()
         return if (location != null) {
             LocationResult(GeoPoint(location.latitude, location.longitude), isFallback = false)
         } else {
-            LocationResult(FALLBACK, isFallback = true)
+            ipFallback()
         }
     }
+
+    // the internet connection's position, or FALLBACK if the lookup fails
+    private suspend fun ipFallback(): LocationResult {
+        val ip = ipLocation() ?: return LocationResult(FALLBACK, isFallback = true)
+        return LocationResult(GeoPoint(ip.latitude, ip.longitude), isFallback = true, city = ip.city)
+    }
+
+    // the IP lookup; null if it fails
+    private suspend fun ipLocation(): IpLocation? =
+        try {
+            geoapify.locationFromIp()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (BuildConfig.DEBUG) Log.e(TAG, "IP location lookup failed", e)
+            null
+        }
 
     // asks each provider for a fresh position, each with its own timeout; first answer wins
     private suspend fun requestFix(): Location? {
@@ -102,9 +130,10 @@ class LocationProvider(context: Context) {
             Manifest.permission.ACCESS_COARSE_LOCATION
         )
 
-        // downtown Toronto, used when location is unavailable
+        // downtown Toronto, used without permission or when the IP lookup fails
         val FALLBACK = GeoPoint(43.6532, -79.3832)
 
         private const val PROVIDER_TIMEOUT_MS = 3_000L
+        private const val TAG = "LocationProvider"
     }
 }

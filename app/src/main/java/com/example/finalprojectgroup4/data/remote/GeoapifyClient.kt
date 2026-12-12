@@ -10,6 +10,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+// a rough position found from the IP address, with its city if known
+data class IpLocation(val latitude: Double, val longitude: Double, val city: String?)
+
 /**
  * Calls the Geoapify API and turns the JSON into Venues.
  *
@@ -67,6 +70,12 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
                 "&apiKey=$apiKey"
         )
         parseAddress(getJson(url))
+    }
+
+    // rough position from the internet connection, or null; throws on errors
+    suspend fun locationFromIp(): IpLocation? = withContext(Dispatchers.IO) {
+        val url = URL("https://api.geoapify.com/v1/ipinfo?apiKey=$apiKey")
+        parseIpLocation(getJson(url))
     }
 
     // downloads the URL; throws on any status other than 200
@@ -130,6 +139,17 @@ class GeoapifyClient(private val apiKey: String = BuildConfig.GEOAPIFY_API_KEY) 
         val city = props.stringOrEmpty("city")
         val short = listOf(line1, city).filter { it.isNotBlank() }.distinct().joinToString(", ")
         return short.ifBlank { props.stringOrEmpty("formatted") }.ifBlank { null }
+    }
+
+    // position and city from the IP lookup, or null without a position
+    internal fun parseIpLocation(json: String): IpLocation? {
+        val root = JSONObject(json)
+        val location = root.optJSONObject("location") ?: return null
+        val lat = location.optDouble("latitude")
+        val lon = location.optDouble("longitude")
+        if (lat.isNaN() || lon.isNaN()) return null
+        val city = root.optJSONObject("city")?.stringOrEmpty("name").orEmpty()
+        return IpLocation(lat, lon, city.ifBlank { null })
     }
 
     // empty for a missing or null value (optString would give "null")
