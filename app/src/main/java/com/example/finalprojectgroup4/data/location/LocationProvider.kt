@@ -5,10 +5,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.os.CancellationSignal
 import android.util.Log
+import androidx.annotation.RequiresPermission
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
-import androidx.core.os.CancellationSignal
 import com.example.finalprojectgroup4.BuildConfig
 import com.example.finalprojectgroup4.data.remote.GeoapifyClient
 import com.example.finalprojectgroup4.data.remote.IpLocation
@@ -95,6 +96,7 @@ class LocationProvider(
     }
 
     // one position from one provider, or null
+    @RequiresPermission(anyOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
     private suspend fun requestFrom(provider: String): Location? =
         suspendCancellableCoroutine { continuation ->
             val signal = CancellationSignal()
