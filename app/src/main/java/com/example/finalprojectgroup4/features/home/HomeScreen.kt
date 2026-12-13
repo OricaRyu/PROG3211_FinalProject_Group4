@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -51,6 +52,7 @@ import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.ui.components.CheckinCard
 import com.example.finalprojectgroup4.ui.components.GeoapifyAttribution
 import com.example.finalprojectgroup4.ui.components.LocationPermissionMessage
+import com.example.finalprojectgroup4.ui.components.ScrollToNewest
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.components.SyncStatusChip
 import com.example.finalprojectgroup4.ui.components.VenuesError
@@ -209,7 +211,11 @@ fun HomeContent(
                         EmptyMessage(text = stringResource(R.string.home_no_checkins))
                     }
                 } else {
+                    // a new check-in at the top scrolls the list up to it
+                    val latestListState = rememberLazyListState()
+                    ScrollToNewest(latestListState, firstItemId = uiState.recentCheckins.firstOrNull()?.id)
                     LazyColumn(
+                        state = latestListState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
@@ -306,6 +312,7 @@ private fun LocationBar(
     val isFallback = location?.isFallback == true && !isLoading
     val text = when {
         location == null || (location.isFallback && isLoading) -> stringResource(R.string.home_location_finding)
+        isFallback && location.name != null -> stringResource(R.string.home_location_fallback_city, location.name)
         isFallback -> stringResource(R.string.home_location_fallback)
         location.name != null -> stringResource(R.string.home_location_near, location.name)
         else -> stringResource(R.string.home_location_near_you)

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.finalprojectgroup4.BuildConfig
 import com.example.finalprojectgroup4.data.location.LocationProvider
 import com.example.finalprojectgroup4.data.model.Category
+import com.example.finalprojectgroup4.data.model.Venue
 import com.example.finalprojectgroup4.data.remote.venueErrorMessage
 import com.example.finalprojectgroup4.data.repository.CheckinRepository
 import com.example.finalprojectgroup4.data.repository.VenueRepository
@@ -38,6 +39,12 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
     private val selectedPinId = MutableStateFlow<String?>(null)
 
     private var loadJob: Job? = null
+
+    // the venues shown, with every field (Check in fills the form from them)
+    private var loadedVenues: List<Venue> = emptyList()
+
+    // a shown venue by its id, or null
+    fun venue(id: String): Venue? = loadedVenues.firstOrNull { it.placeId == id }
 
     // true when the last load used the fallback point
     private var loadedFromFallback = false
@@ -76,7 +83,8 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
                         cameraTarget = if (result.point != it.center) result.point else it.cameraTarget
                     )
                 }
-                venues.value = venuePins(venueRepository.nearby(result.point.latitude, result.point.longitude))
+                loadedVenues = venueRepository.nearby(result.point.latitude, result.point.longitude)
+                venues.value = venuePins(loadedVenues)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

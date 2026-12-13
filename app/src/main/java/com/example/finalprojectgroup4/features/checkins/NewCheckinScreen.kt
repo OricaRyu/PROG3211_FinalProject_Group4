@@ -60,7 +60,8 @@ import com.example.finalprojectgroup4.validation.ValidationResult
 import com.example.finalprojectgroup4.validation.Validators
 
 /**
- * New / Edit check-in form. The route decides which one ("new" or "edit/{id}").
+ * New / Edit check-in form. The route decides which one ("new", "new/{venueId}" or "edit/{id}").
+ * startVenue fills a new form from a venue tapped on Home or Map.
  *
  * Kind: @Composable function. Owner: Track B (Ana).
  */
@@ -69,8 +70,14 @@ fun NewCheckinScreen(
     onClose: () -> Unit,
     onSaved: () -> Unit,
     modifier: Modifier = Modifier,
+    startVenue: Venue? = null,
     viewModel: CheckinViewModel = viewModel()
 ) {
+    // fill the form from the tapped venue
+    LaunchedEffect(startVenue) {
+        if (startVenue != null) viewModel.startWithVenue(startVenue)
+    }
+
     // paused while the app is in the background
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()

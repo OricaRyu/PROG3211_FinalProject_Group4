@@ -40,7 +40,9 @@ import com.example.finalprojectgroup4.features.checkins.CheckinDetailScreen
 import com.example.finalprojectgroup4.features.checkins.CheckinListScreen
 import com.example.finalprojectgroup4.features.checkins.NewCheckinScreen
 import com.example.finalprojectgroup4.features.home.HomeScreen
+import com.example.finalprojectgroup4.features.home.HomeViewModel
 import com.example.finalprojectgroup4.features.map.MapScreen
+import com.example.finalprojectgroup4.features.map.MapViewModel
 import com.example.finalprojectgroup4.features.splash.SplashScreen
 import com.example.finalprojectgroup4.ui.theme.BarColors
 
@@ -128,8 +130,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
             composable(Routes.HOME) { entry ->
                 HomeScreen(
                     onAddCheckin = { navController.navigate(Routes.NEW) },
-                    // TODO (Track B/D): pass the venue to New check-in so its fields are filled in
-                    onVenueCheckIn = { navController.navigate(Routes.NEW) },
+                    onVenueCheckIn = { venueId -> navController.navigate(Routes.newFromVenue(venueId)) },
                     onCheckinClick = { id -> navController.openDetail(from = entry, checkinId = id) },
                     onLogout = {
                         authViewModel.logout()
@@ -144,8 +145,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
             composable(Routes.MAP) { entry ->
                 MapScreen(
                     onCheckinClick = { id -> navController.openDetail(from = entry, checkinId = id) },
-                    // TODO (Track B/D): pass the venue to New check-in so its fields are filled in
-                    onVenueCheckIn = { navController.navigate(Routes.NEW) }
+                    onVenueCheckIn = { venueId -> navController.navigate(Routes.newFromVenue(venueId)) }
                 )
             }
 
@@ -171,6 +171,26 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
                 NewCheckinScreen(
                     onClose = { navController.popBackStack() },
                     onSaved = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Routes.NEW_FROM_VENUE,
+                arguments = listOf(navArgument(Routes.ARG_VENUE_ID) { type = NavType.StringType })
+            ) { entry ->
+                val venueId = entry.arguments?.getString(Routes.ARG_VENUE_ID).orEmpty()
+                // the screen the Check in button was on, found once
+                val source = remember(entry) { navController.previousBackStackEntry }
+                // the venue from that screen's ViewModel; null opens an empty form
+                val venue = when (source?.destination?.route) {
+                    Routes.HOME -> viewModel<HomeViewModel>(source).venue(venueId)
+                    Routes.MAP -> viewModel<MapViewModel>(source).venue(venueId)
+                    else -> null
+                }
+                NewCheckinScreen(
+                    onClose = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() },
+                    startVenue = venue
                 )
             }
 

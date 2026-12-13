@@ -34,6 +34,7 @@ import com.example.finalprojectgroup4.data.model.Category
 import com.example.finalprojectgroup4.ui.components.CategoryChips
 import com.example.finalprojectgroup4.ui.components.CheckinCard
 import com.example.finalprojectgroup4.ui.components.MessageState
+import com.example.finalprojectgroup4.ui.components.ScrollToNewest
 import com.example.finalprojectgroup4.ui.components.SpotTopBar
 import com.example.finalprojectgroup4.ui.preview.ThemePreviews
 import com.example.finalprojectgroup4.ui.preview.previewCheckins
@@ -87,6 +88,8 @@ fun CheckinListContent(
             listState.scrollToItem(0)
         }
     }
+    // a new check-in at the top scrolls the list up to it
+    ScrollToNewest(listState, firstItemId = uiState.checkins.firstOrNull()?.id)
 
     Scaffold(
         modifier = modifier,

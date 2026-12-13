@@ -1,6 +1,7 @@
 package com.example.finalprojectgroup4
 
 import com.example.finalprojectgroup4.data.remote.GeoapifyClient
+import com.example.finalprojectgroup4.data.remote.IpLocation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -155,5 +156,28 @@ class GeoapifyClientParseTest {
     fun addressIsNullWithoutResults() {
         assertEquals(null, client.parseAddress(collection()))
         assertEquals(null, client.parseAddress(collection(feature("""{"formatted":""}"""))))
+    }
+
+    // IP location
+
+    @Test
+    fun ipLocationHasPositionAndCity() {
+        val json = """{"ip":"1.2.3.4","city":{"name":"Ottawa"},
+            "location":{"latitude":45.42,"longitude":-75.69}}"""
+        assertEquals(IpLocation(45.42, -75.69, "Ottawa"), client.parseIpLocation(json))
+    }
+
+    @Test
+    fun ipLocationWithoutCityHasNullCity() {
+        val json = """{"location":{"latitude":45.42,"longitude":-75.69}}"""
+        assertEquals(IpLocation(45.42, -75.69, null), client.parseIpLocation(json))
+        val nullName = """{"city":{"name":null},"location":{"latitude":45.42,"longitude":-75.69}}"""
+        assertEquals(null, client.parseIpLocation(nullName)?.city)
+    }
+
+    @Test
+    fun ipLocationIsNullWithoutPosition() {
+        assertEquals(null, client.parseIpLocation("""{"city":{"name":"Ottawa"}}"""))
+        assertEquals(null, client.parseIpLocation("""{"location":{"latitude":45.42}}"""))
     }
 }
